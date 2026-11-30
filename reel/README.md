@@ -142,3 +142,17 @@ python3 reel/scripts/make_storyboard.py  # escaleta.csv + storyboard.jpg
 - **Planos:** la lista `SHOTS`, con `(segundo de entrada, fuente, opciones)`. La fuente `"v@52.6"` es el vídeo de la web desde el segundo 52,6; cualquier otro nombre es una foto de `reel/assets/` (web) o de `photos/` (Wikimedia). Opciones: `pos` (encuadre fijo x, y entre 0 y 1) y `tr` (`cut` o `fade`).
 - **Cambiar un plano:** pon la foto o el vídeo nuevo en `reel/assets/` (o cambia el segundo `v@…`) y vuelve a ejecutar `build_reel.py`.
 - **Editor externo:** `escaleta.csv` tiene los tiempos exactos de entrada y salida de cada plano para rehacerlo en Premiere, DaVinci o CapCut.
+
+## Zoom desde el espacio hasta Pagoeta
+
+[`output/basqplan_zoom_pagoeta.mp4`](output/basqplan_zoom_pagoeta.mp4): clip vertical de 6 s, sin sonido, con el efecto de zoom tipo «Google Earth».
+Empieza viendo Europa, cae sobre el Cantábrico, Zarautz y Orio, y termina sobre las copas del bosque del Parque Natural de Pagoeta (Aia).
+Al final aparecen un pin dorado y el rótulo «*Pagoeta* · PARQUE NATURAL · AIA, GIPUZKOA».
+
+- **Imágenes reales de satélite y ortofoto**, ambas con licencia CC BY 4.0, que permite el uso comercial con atribución:
+  Sentinel-2 cloudless 2016 de EOX (s2maps.eu, datos Copernicus) en el vuelo alto y PNOA © IGN en el final, con un detalle de hasta 25 cm.
+  El mar siempre es de Sentinel-2. La atribución va escrita en pequeño en la parte de abajo del vídeo.
+  No se usan imágenes de Google Maps ni de Google Earth, porque sus condiciones no permiten usarlas así.
+- **Para cambiarlo**, edita el principio de [`scripts/map_zoom.py`](scripts/map_zoom.py): `TARGET` (destino en lat/lon),
+  `Z_START`/`Z_END` (altura de salida y de llegada), `ZOOM_LEN`, `DURATION`, `TITLE` y `SUBTITLE`.
+- **Para generarlo:** `python3 reel/scripts/map_zoom.py`. La primera vez descarga unas 2.500 teselas de `tiles.maps.eox.at` y `www.ign.es`, que se guardan en `reel/tiles_cache/` (no se sube al repositorio).
