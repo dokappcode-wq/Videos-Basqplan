@@ -33,7 +33,7 @@ TITLE_AT = 2.7                   # entra el rótulo
 LANDING = 3.5                      # curva de «aterrizaje»: sale a toda velocidad y frena (más alto = frenada más larga)
 INTRO = "--intro" in sys.argv    # versión de entrada para el collage: solo el pin, sin rótulo
 if INTRO:
-    DURATION = 3.5
+    DURATION = 5.0                    # plano final con el punto y «Pagoeta basoa» algo más largo
 TITLE = "Pagoeta"
 SUBTITLE = "PARQUE NATURAL · AIA, GIPUZKOA"
 SUBFRAMES = 1                    # >1 añade desenfoque de movimiento (sub-fotogramas promediados)
@@ -215,6 +215,8 @@ F_TITLE = font("Fraunces_400Regular_Italic.ttf", 150)
 F_SUB = font("SpaceGrotesk_500Medium.ttf", 36)
 F_CRED = font("SpaceGrotesk_400Regular.ttf", 20)
 CREDIT = "Sentinel-2 cloudless 2016 © EOX (s2maps.eu), datos Copernicus · PNOA CC BY 4.0 © IGN"
+INTRO_TITLE = "Pagoeta basoa"
+F_NEUTRAL = font("Montserrat_500Medium.ttf", 92)   # letra neutra
 
 
 def overlay(img, t):
@@ -230,6 +232,16 @@ def overlay(img, t):
         w = ((k + 0.35) % 1.4) / 1.4
         rw = 30 + 140 * ease_out(w)
         d.ellipse((cx - rw, cy - rw, cx + rw, cy + rw), outline=GOLD + (int(170 * (1 - w) * p),), width=3)
+    if k > 0 and INTRO:
+        # versión de entrada: solo «Pagoeta basoa» en letra neutra, cuando aparece el punto
+        a = ease_out(k / 0.7)
+        grad = np.linspace(0, 1, 760, dtype=np.float32)[:, None, None] ** 1.6 * 0.5 * a
+        arr = np.asarray(img, dtype=np.float32)
+        arr[H - 760:] = arr[H - 760:] * (1 - grad) + np.array(NAVY, dtype=np.float32) * grad
+        img = Image.fromarray(arr.astype(np.uint8))
+        d = ImageDraw.Draw(img, "RGBA")
+        d.text((W / 2, H * 0.745 + 24 * (1 - a)), INTRO_TITLE, font=F_NEUTRAL, fill=(255, 255, 255, int(255 * a)),
+               anchor="ms")
     if k > 0 and not INTRO:
         # degradado oscuro abajo para que el texto se lea
         a = ease_out(k / 0.6)

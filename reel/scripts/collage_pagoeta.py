@@ -118,7 +118,7 @@ END_AT = 21 * B + 0.45                              # entra el bloque final
 TITLE, TAGLINE, PLACE = "Iturraran", "APICULTURA · PAN · OFICIOS", "Parque Natural de Pagoeta · Aia"
 CREDIT = "Imágenes: Iturraran Parketxea – Gipuzkoa Natura · «Pagoeta. Los colores de la vida», Diputación Foral de Gipuzkoa"
 SOLO_TITULO = True                                  # sin rótulos, créditos ni logotipo: solo TITLE_ONLY al final
-TITLE_ONLY, TITLE_ONLY_AT = "Pagoeta basoa", 21 * B + 0.3
+TITLE_ONLY, TITLE_ONLY_AT = "", 21 * B + 0.3        # vacío: el título va en el zoom de entrada (map_zoom.py --intro)
 OUT_NAME = "basqplan_collage_pagoeta" + ("_borrador" if PREVIEW else "")
 
 
@@ -358,8 +358,8 @@ def main():
                 img[y:y + h, x:x + w + dx] = f[:, -dx:]
         if SOLO_TITULO:                                                # versión sin textos: solo «Pagoeta basoa»
             ta = ease_out((t - TITLE_ONLY_AT) / 0.8) if t >= TITLE_ONLY_AT else 0.0
-            out = Image.fromarray(grade(img, 0.55 * ta))
-            if ta > 0:
+            out = Image.fromarray(grade(img, 0.55 * ta if TITLE_ONLY else 0.0))
+            if ta > 0 and TITLE_ONLY:
                 d = ImageDraw.Draw(out, "RGBA")
                 d.text((W / 2, 1640 + 24 * (1 - ta)), TITLE_ONLY, font=F_NEUTRAL, fill=(255, 255, 255, int(255 * ta)),
                        anchor="ms")
