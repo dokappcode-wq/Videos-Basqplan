@@ -6,7 +6,7 @@
 :root{--navy:#101825;--n2:#16233a;--cream:#F7F3EC;--gold:#C6A466;--mute:#9aa3b2}
 *{margin:0;box-sizing:border-box}body{background:#000}
 .s{width:1080px;height:1350px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#1b2a44 0,var(--navy) 60%);color:var(--cream);font-family:G;padding:80px 80px}
-.s:not(#s1):before{content:"";position:absolute;inset:0;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:90px 90px}
+.s:not(#s1):not(#s2):before{content:"";position:absolute;inset:0;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:90px 90px}
 .top{position:absolute;top:64px;left:80px;right:80px;display:flex;justify-content:space-between;align-items:center;font:500 22px GM;letter-spacing:.3em;color:var(--mute);z-index:3}
 .top b{color:var(--cream)} .brand{display:flex;gap:16px;align-items:center;font:600 34px F;letter-spacing:0;color:var(--cream)}.brand img{height:40px}
 .brand i{font-family:FI;color:var(--gold)}
@@ -32,11 +32,9 @@ p{font-size:34px;line-height:1.4;color:#c9ced8;position:relative}p strong{color:
 <div class="line"></div></div>
 
 <!-- 2 POR QUÉ NACE -->
-<div class="s" id="s2"><div class="top"><span class="brand"><img src="../brand/web/assets/logo/basqplan-symbol-duo.svg">basq<i>plan</i></span><span>PROYECTOS | <b>02</b> / 06</span></div>
-<h1 style="font-size:130px;margin-top:110px">¿POR QUÉ<br><em>NACE?</em></h1>
-<div style="display:flex;gap:50px;margin-top:50px;position:relative">
-<div style="flex:1.1"><p>Euskadi se visita deprisa: <strong>una foto en Gaztelugatxe, unos pintxos y a casa.</strong></p><br><p>Pero lo que hace único a este país <strong>no sale en las guías:</strong> está en sus caseríos, sus barcos y su gente.</p></div>
-<div class="ph" style="flex:.9;height:400px;background-image:url(../brand/web/assets/img/nosotros-bilbao.jpg)"><div style="position:absolute;bottom:24px;left:24px;z-index:2;font:500 20px GM;letter-spacing:.2em;color:var(--gold)">LO QUE NO SE VE</div></div></div>
+<div class="s" id="s2" style="background:linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,.25) 40%,rgba(0,0,0,.6) 70%,rgba(0,0,0,.8)),url(../brand/web/assets/img/nosotros-bilbao.jpg) center/cover;text-shadow:0 2px 18px rgba(0,0,0,.6)"><div class="top"><span class="brand"><img src="../brand/web/assets/logo/basqplan-symbol-duo.svg">basq<i>plan</i></span><span>PROYECTOS | <b>02</b> / 06</span></div>
+<h1 style="font-size:130px;margin-top:170px">¿POR QUÉ<br><em>NACE?</em></h1>
+<div style="margin-top:70px;position:relative;max-width:760px"><p>Euskadi se visita deprisa: <strong>una foto en Gaztelugatxe, unos pintxos y a casa.</strong></p><br><p>Pero lo que hace único a este país <strong>no sale en las guías:</strong> está en sus caseríos, sus barcos y su gente.</p></div>
 <div class="lab">NUESTROS VALORES</div>
 <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:20px;position:relative">
 <div class="card"><h3>Autenticidad</h3><span>Solo experiencias reales, con gente del lugar.</span></div>
@@ -86,3 +84,4 @@ p{font-size:34px;line-height:1.4;color:#c9ced8;position:relative}p strong{color:
 <div style="position:absolute;bottom:80px;left:80px;font:500 22px GM;letter-spacing:.3em;color:var(--mute)">PLAZAS LIMITADAS · GRUPOS PEQUEÑOS</div>
 <div class="line"></div></div>
 </body></html>
+<style>#s2 .card{background:rgba(16,24,37,.45);backdrop-filter:blur(14px);border-color:#ffffff30}#s2 p{color:#e6e8ee}#s2 .card span{color:#c9ced8}</style>
