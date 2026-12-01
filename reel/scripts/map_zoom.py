@@ -27,13 +27,13 @@ W, H, FPS = 1080, 1920, 30
 # ------------------------------------------------------------------ guion (cámbialo aquí)
 TARGET = (43.2377, -2.1712)      # centro del bosque de Pagoeta (lat, lon)
 Z_START, Z_END = 4.6, 16.2       # 4.6 ≈ media Europa en vertical · 16.2 ≈ 1,4 km de ancho de pantalla
-ZOOM_LEN = 4.8                   # segundos que dura la caída
-DURATION = 6.2                   # total (el resto es el plano final con el rótulo)
-TITLE_AT = 4.35                  # entra el rótulo
+ZOOM_LEN = 3.0                   # segundos que dura la caída
+DURATION = 4.4                   # total (el resto es el plano final con el rótulo)
+TITLE_AT = 2.7                   # entra el rótulo
 LANDING = 3.5                      # curva de «aterrizaje»: sale a toda velocidad y frena (más alto = frenada más larga)
 INTRO = "--intro" in sys.argv    # versión de entrada para el collage: solo el pin, sin rótulo
 if INTRO:
-    DURATION = 5.4
+    DURATION = 3.5
 TITLE = "Pagoeta"
 SUBTITLE = "PARQUE NATURAL · AIA, GIPUZKOA"
 SUBFRAMES = 1                    # >1 añade desenfoque de movimiento (sub-fotogramas promediados)

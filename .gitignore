@@ -8,3 +8,5 @@ reel/tiles_cache/
 reel/sr_cache/
 reel/sr_models/
 reel/output/*_borrador.mp4
+reel/hd_src/*.webm
+reel/hd_src/fotos/*.jpg

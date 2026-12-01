@@ -1,0 +1,15 @@
+# Fotos reales del sitio (Wikimedia Commons) para el collage de Pagoeta (nombre_local|File:Título)
+pottokak|File:Pottokak Munaindin.jpg
+pottoka|File:Pootok arra Orbelaunen.JPG
+hayedo_senda|File:Pagoeta Parke Naturala 1.JPG
+senda_rio|File:Pagoeta Parke Naturala 2.JPG
+altxerri|File:Altxerri erreka - Agorregi - Pagoeta.jpg
+agorregi_musgo|File:Agorregi, Aia - Gipuzkoa 02.jpg
+agorregi_rueda|File:Agorregi burdinola, Pagoeta, Aia.jpg
+agorregi_engranajes|File:Agorregi Burdinolaren eta Erroten Multzoa-Beheko errota. Gurpilen xehetasuna (ELDE20230149355).jpg
+agorregi_cascada|File:Agorregi Burdinola.jpg
+agorregi_salto|File:Agorregi Burdinolaren eta Erroten Multzoa-Jauzi bikoitzaren bista orokorra (ELDE20230149218).jpg
+agorregi_molinos|File:Agorregi Burdinolaren eta Erroten Multzoa-Burdinolaren eta beheko errotaren bista orokorra (ELDE20230149126).jpg
+agorregi_puente|File:Agorregi, Aia - Gipuzkoa 06.jpg
+agorregi_arroyo|File:Agorregi, Aia - Gipuzkoa 07.jpg
+iturraran|File:Iturraran baserria.jpg
