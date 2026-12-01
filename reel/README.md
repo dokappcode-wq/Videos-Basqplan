@@ -156,3 +156,19 @@ Al final aparecen un pin dorado y el rótulo «*Pagoeta* · PARQUE NATURAL · AI
 - **Para cambiarlo**, edita el principio de [`scripts/map_zoom.py`](scripts/map_zoom.py): `TARGET` (destino en lat/lon),
   `Z_START`/`Z_END` (altura de salida y de llegada), `ZOOM_LEN`, `DURATION`, `TITLE` y `SUBTITLE`.
 - **Para generarlo:** `python3 reel/scripts/map_zoom.py`. La primera vez descarga unas 2.500 teselas de `tiles.maps.eox.at` y `www.ign.es`, que se guardan en `reel/tiles_cache/` (no se sube al repositorio).
+
+## Collage de Pagoeta
+
+[`output/basqplan_collage_pagoeta.mp4`](output/basqplan_collage_pagoeta.mp4): clip vertical de 12 s, sin sonido, con vídeos oficiales de Iturraran Parketxea (Gipuzkoa Natura), en `pagoeta_src/`.
+Puede ir justo después del zoom a Pagoeta.
+
+| Tiempo | Formato | Planos |
+|---|---|---|
+| 0 – 4 s | 3 franjas que entran una por tiempo; en 2,67 s cambian las tres | cascada, fuego de la ferrería, lavandera cascadeña → puente de madera, hierro al rojo, salamandra |
+| 4 – 6,67 s | 2 mitades | caserío Iturraran + manos amasando → molino de Agorregi + panes |
+| 6,67 – 12 s | un plano a todo el ancho sobre su copia desenfocada | túnel de agua de Agorregi, pottokas, sapo, arroyo + «PARQUE NATURAL DE PAGOETA» |
+
+- Solo se usan planos de naturaleza, patrimonio y manos: **sin caras de niños** (los vídeos son de visitas escolares) y sin los rótulos de los originales.
+- Los originales disponibles son de **480×360**. Por eso no hay planos a pantalla completa en vertical, y cada hueco amplía el vídeo ×2,25 como mucho, con limpieza de ruido, enfoque y grano.
+  Con los vídeos en 1080p (o los originales de cámara de Iturraran), basta con sustituir los archivos de `pagoeta_src/` y volver a generar; si cambian los tiempos, ajusta `CLIPS`.
+- **Para generarlo:** `python3 reel/scripts/collage_pagoeta.py`. Los planos y sus segundos están en `CLIPS`, y el orden en `BANDS3`, `HALVES` y `SINGLES`.
