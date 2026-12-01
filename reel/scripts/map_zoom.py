@@ -27,13 +27,17 @@ W, H, FPS = 1080, 1920, 30
 # ------------------------------------------------------------------ guion (cámbialo aquí)
 TARGET = (43.2377, -2.1712)      # centro del bosque de Pagoeta (lat, lon)
 Z_START, Z_END = 4.6, 16.2       # 4.6 ≈ media Europa en vertical · 16.2 ≈ 1,4 km de ancho de pantalla
-ZOOM_LEN = 4.6                   # segundos que dura la caída
-DURATION = 6.0                   # total (el resto es el plano final con el rótulo)
-TITLE_AT = 4.25                  # entra el rótulo
+ZOOM_LEN = 4.8                   # segundos que dura la caída
+DURATION = 6.2                   # total (el resto es el plano final con el rótulo)
+TITLE_AT = 4.35                  # entra el rótulo
+LANDING = 3.5                      # curva de «aterrizaje»: sale a toda velocidad y frena (más alto = frenada más larga)
+INTRO = "--intro" in sys.argv    # versión de entrada para el collage: solo el pin, sin rótulo
+if INTRO:
+    DURATION = 5.4
 TITLE = "Pagoeta"
 SUBTITLE = "PARQUE NATURAL · AIA, GIPUZKOA"
 SUBFRAMES = 1                    # >1 añade desenfoque de movimiento (sub-fotogramas promediados)
-OUT_NAME = "basqplan_zoom_pagoeta"
+OUT_NAME = "basqplan_zoom_pagoeta" + ("_intro" if INTRO else "")
 
 GOLD, CREAM, NAVY = (201, 168, 107), (247, 243, 236), (16, 24, 37)
 
@@ -112,9 +116,9 @@ def ease_out(x):
 
 
 def zoom_at(t):
-    """Nivel de zoom continuo. Curva suave, con la frenada final más larga que el arranque."""
+    """Nivel de zoom continuo. Arranca a toda velocidad y frena poco a poco hasta posarse, como un aterrizaje."""
     u = min(max(t / ZOOM_LEN, 0.0), 1.0)
-    e = 0.5 * smooth(u) + 0.5 * ease_out(u) if u < 1 else 1.0
+    e = 1 - (1 - u) ** LANDING
     return Z_START + (Z_END - Z_START) * e
 
 
@@ -226,7 +230,7 @@ def overlay(img, t):
         w = ((k + 0.35) % 1.4) / 1.4
         rw = 30 + 140 * ease_out(w)
         d.ellipse((cx - rw, cy - rw, cx + rw, cy + rw), outline=GOLD + (int(170 * (1 - w) * p),), width=3)
-    if k > 0:
+    if k > 0 and not INTRO:
         # degradado oscuro abajo para que el texto se lea
         a = ease_out(k / 0.6)
         grad = np.linspace(0, 1, 760, dtype=np.float32)[:, None, None] ** 1.6 * 0.72 * a
