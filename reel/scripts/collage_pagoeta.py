@@ -99,7 +99,8 @@ FULL = (0, 0, W, H)
 # (plano, hueco, desde, hasta, entrada, acercamiento (inicio, fin))
 TILES = [
     # EL SITIO: bosque (provisional: documental, hasta tener vídeos de bosque en HD)
-    ("otono_aereo4", FULL, 0 * B, 4 * B, None, (1.0, 1.05)),
+    ("otono_aereo", HALVES[0], 0 * B, 4 * B, None, (1, 1)),
+    ("hayedo_sol", HALVES[1], 0 * B, 4 * B, None, (1, 1)),
     # APICULTURA
     ("apicultor_hd", FULL, 4 * B, 6 * B, None, (1, 1)),
     ("abejas_hd", FULL, 6 * B, 8 * B, None, (1, 1)),
