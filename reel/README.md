@@ -157,24 +157,27 @@ Al final aparecen un pin dorado y el rótulo «*Pagoeta* · PARQUE NATURAL · AI
   `Z_START`/`Z_END` (altura de salida y de llegada), `ZOOM_LEN`, `DURATION`, `TITLE` y `SUBTITLE`.
 - **Para generarlo:** `python3 reel/scripts/map_zoom.py`. La primera vez descarga unas 2.500 teselas de `tiles.maps.eox.at` y `www.ign.es`, que se guardan en `reel/tiles_cache/` (no se sube al repositorio).
 
-## Collage de Pagoeta
+## Collage de Pagoeta: experiencias de Iturraran
 
-[`output/basqplan_collage_pagoeta.mp4`](output/basqplan_collage_pagoeta.mp4): clip vertical de 17,3 s, sin sonido, contado por estaciones.
-Puede ir justo después del zoom a Pagoeta. Las imágenes son del documental «Pagoeta. Los colores de la vida» (Diputación Foral de Gipuzkoa), en `pagoeta_src/colores_de_la_vida.mp4`.
+[`output/basqplan_collage_pagoeta.mp4`](output/basqplan_collage_pagoeta.mp4): clip vertical de 17,3 s, sin sonido, que vende las experiencias de Iturraran
+(apicultura, taller de pan y ferrería y molino de Agorregi) además del sitio. [`output/basqplan_pagoeta_completo.mp4`](output/basqplan_pagoeta_completo.mp4)
+es el mismo collage precedido del zoom de entrada (`map_zoom.py --intro`), unido con `scripts/pagoeta_completo.py`.
 
-| Tiempo | Estación | Formato y planos |
+| Tiempo | Bloque | Formato y planos |
 |---|---|---|
-| 0 – 4 s | Otoño · *Udazkena* | 3 franjas que entran a ritmo: bosque desde el aire, amanita → petirrojo, hojas rojas |
-| 4 – 8 s | Invierno · *Negua* | destello blanco → pottokas en la nieve (pantalla completa) · árbol nevado + acebo · pottoka entre la argoma |
-| 8 – 12 s | Primavera · *Udaberria* | 3 franjas: cascada, lavandera cascadeña, salamandra · libélula + mariposa |
-| 12 – 14,7 s | Verano · *Uda* | hayedo a contraluz · valle con sol (pantalla completa) |
-| 14,7 – 17,3 s | Cierre | árboles al atardecer con acercamiento lento + «*Pagoeta* · PARQUE NATURAL · AIA, GIPUZKOA» |
+| 0 – 4 s | El sitio · *Pagoeta* | 3 franjas que entran a ritmo: bosque desde el aire, hayedo a contraluz, cascada |
+| 4 – 6,7 s | Apicultura · *Erleen sekretuak* | apicultores junto a la colmena (pantalla completa) · abeja + panal |
+| 6,7 – 10 s | Taller de pan · *Ogia egin* | manos amasando + grano en el molino · panes formados · panes en la mesa |
+| 10 – 14 s | Ferrería y molino · *Agorregi* | herrero en la forja + reja con agua · túnel, hierro al rojo, fuego · molino en el bosque |
+| 14 – 17,3 s | Cierre | caserío Iturraran + logotipo + «*Iturraran* · APICULTURA · PAN · OFICIOS · Parque Natural de Pagoeta · Aia» |
 
-- **Calidad:** el documental solo está disponible a 480×360. Cada plano se recorta a su hueco y se amplía con **Real-ESRGAN**, una red neuronal de superresolución:
-  ×4 en los planos a pantalla completa y ×2 en franjas y mitades. Después se reduce el parpadeo entre fotogramas y se añade grano fino.
-  Con una copia de más resolución basta con sustituir el archivo y borrar `sr_cache/`.
-- **Para generarlo:** `pip install onnxruntime` y `python3 reel/scripts/collage_pagoeta.py`. La primera vez descarga los modelos a `sr_models/`
-  y tarda alrededor de una hora (ampliar con ×4 en CPU cuesta unos 15 s por fotograma). El resultado de cada plano se guarda en `sr_cache/`, así que
-  cambiar textos, orden o tiempos y volver a generar tarda un par de minutos. Ninguna de las dos carpetas se sube al repositorio.
-- **Para cambiar planos:** `SHOTS` (segundo de inicio en el documental y encuadre) y `TILES` (hueco, momento y modelo de cada plano), al principio del script.
-- Los otros vídeos de `pagoeta_src/` (visitas de Iturraran) ya no se usan: tienen caras de niños y rótulos, y su imagen es peor.
+- **Material** (`pagoeta_src/`): vídeos de las visitas de Iturraran Parketxea (Gipuzkoa Natura) y el documental «Pagoeta. Los colores de la vida»
+  (Diputación Foral de Gipuzkoa). Solo tramos sin rótulos ni fundidos y **sin caras de niños**: los apicultores llevan el velo puesto y el
+  encuadre del caserío deja fuera al grupo de visitantes. La atribución va en pequeño en la parte de abajo.
+- **Calidad:** los originales son de 480×360. Muchas imágenes de Iturraran son fotos fijas: se amplían una vez con **Real-ESRGAN ×4**
+  (red neuronal de superresolución) y se animan con un acercamiento lento, por eso pueden ir a pantalla completa. Los vídeos van en franjas
+  y mitades, ampliados fotograma a fotograma con Real-ESRGAN ×2. Después se reduce el parpadeo y se añade grano fino.
+- **Para generarlo:** `pip install onnxruntime` y `python3 reel/scripts/collage_pagoeta.py` (unos 30 min la primera vez; los modelos se
+  descargan a `sr_models/` y lo ampliado se guarda en `sr_cache/`, que no se suben). Después, `python3 reel/scripts/pagoeta_completo.py`.
+  Con `--preview` sale en un par de minutos un borrador sin IA para revisar el montaje.
+- **Para cambiar planos o textos:** `SHOTS` (vídeo, segundo y encuadre), `TILES` (hueco y momento), `LABELS` y el bloque final, al principio del script.

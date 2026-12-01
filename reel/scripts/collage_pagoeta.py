@@ -1,107 +1,139 @@
-"""Collage del Parque Natural de Pagoeta por estaciones (vertical 1080×1920, 30 fps, 17,3 s, sin sonido).
+"""Collage de las experiencias de Iturraran en el Parque Natural de Pagoeta (vertical 1080×1920, 30 fps, 17,3 s).
 
-Material: el documental «Pagoeta. Los colores de la vida» (Diputación Foral de Gipuzkoa), en
-reel/pagoeta_src/colores_de_la_vida.mp4. Solo planos limpios: sin fundidos ni rótulos del original.
+Vende las tres experiencias (apicultura, taller de pan y ferrería y molino de Agorregi) además del sitio:
+  0 – 4 s       EL SITIO      3 franjas que entran a ritmo: bosque desde el aire, hayedo a contraluz, cascada
+  4 – 6,7 s     APICULTURA    apicultores junto a la colmena · abeja + panal
+  6,7 – 10 s    PAN           manos amasando + grano en el molino · panes formados · panes en la mesa
+  10 – 14 s     OFICIOS       herrero en la forja + reja y agua · túnel, hierro al rojo, fuego · molino en el bosque
+  14 – 17,3 s   CIERRE        caserío Iturraran + logotipo + «Iturraran · APICULTURA · PAN · OFICIOS»
+Sin sonido. Ver pagoeta_completo.py para unirlo al zoom de entrada.
 
-Guion (rejilla de 90 BPM, 1 tiempo = 0,667 s):
-  0 – 4 s       OTOÑO      3 franjas que entran a ritmo: bosque desde el aire, amanita → petirrojo, hojas rojas
-  4 – 8 s       INVIERNO   destello blanco → pottokas en la nieve · árbol nevado + acebo · pottoka entre la argoma
-  8 – 12 s      PRIMAVERA  3 franjas: cascada, lavandera cascadeña, salamandra · libélula + mariposa
-  12 – 14,7 s   VERANO     hayedo a contraluz · valle con sol
-  14,7 – 17,3 s CIERRE     árboles al atardecer con acercamiento lento + «Pagoeta · PARQUE NATURAL · AIA, GIPUZKOA»
+Material (reel/pagoeta_src/):
+  colores_de_la_vida.mp4   documental «Pagoeta. Los colores de la vida» (Diputación Foral de Gipuzkoa)
+  erleak, elikadura, agorregi.mp4   vídeos de las visitas de Iturraran Parketxea (Gipuzkoa Natura)
+Solo se usan tramos sin rótulos ni fundidos, y ninguno con caras de niños.
 
-Calidad: el original es de 480×360. Cada plano se recorta a su hueco y se amplía con Real-ESRGAN
-(red neuronal de superresolución, en ONNX): ×4 en los planos a pantalla completa y ×2 en franjas y mitades,
-donde la ampliación final es pequeña. Después se estabiliza el parpadeo entre fotogramas y se añade grano fino.
-El escalado es lento (≈15 s por fotograma ×4 en CPU), así que se guarda en reel/sr_cache/ (no se sube al
-repositorio): solo se calcula la primera vez o cuando cambia un plano.
+Calidad: los originales son de 480×360. Hay dos tipos de plano:
+  - vídeo: cada fotograma se recorta a su hueco y se amplía con Real-ESRGAN ×2 (franjas y mitades);
+  - foto fija (muchas imágenes de Iturraran son fotos): se amplía una sola vez con Real-ESRGAN ×4 y se anima
+    con un acercamiento lento, así puede ir a pantalla completa con nitidez.
+Después se reduce el parpadeo entre fotogramas y se añade grano fino. Todo lo ampliado se guarda en
+reel/sr_cache/ (no se sube): solo se calcula la primera vez o cuando cambia un plano.
 
 Modelos (se descargan solos a reel/sr_models/ desde Hugging Face):
   ×4  imgdesignart/realesrgan-x4-onnx (RealESRGAN_x4plus)    ×2  JoPmt/Real_Esrgan_x2_Onnx_Tflite_Tfjs
 Requisitos: pip install onnxruntime; Pillow, NumPy y ffmpeg.
 
-Uso:  python3 reel/scripts/collage_pagoeta.py   → reel/output/basqplan_collage_pagoeta.mp4
+Uso:  python3 reel/scripts/collage_pagoeta.py             → reel/output/basqplan_collage_pagoeta.mp4
+      python3 reel/scripts/collage_pagoeta.py --preview   → borrador rápido sin IA (_borrador.mp4)
 """
 import hashlib, subprocess, sys, time, urllib.request
 from pathlib import Path
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[2]
-SRC = ROOT / "reel" / "pagoeta_src" / "colores_de_la_vida.mp4"
-OUT, FONTS = ROOT / "reel" / "output", ROOT / "fonts"
+sys.path.insert(0, str(ROOT / "scripts"))
+from logo import render_logo  # noqa: E402
+
+SRC, OUT, FONTS = ROOT / "reel" / "pagoeta_src", ROOT / "reel" / "output", ROOT / "fonts"
 CACHE, MODELS = ROOT / "reel" / "sr_cache", ROOT / "reel" / "sr_models"
+LOGO_SVG = ROOT / "brand/web/assets/logo/basqplan-symbol-duo.svg"   # versión oficial para fondo oscuro
 W, H, FPS, SRC_FPS = 1080, 1920, 30, 25
-SW, SH = 480, 360                                   # tamaño del original
-SAFE = (7, 3, 471, 357)                             # zona con imagen: el original trae bordes negros (x0, y0, x1, y1)
-B = 60 / 90                                         # un tiempo
+B = 60 / 90                                         # un tiempo (rejilla de 90 BPM, como el Reel)
 GOLD, CREAM, NAVY = (201, 168, 107), (247, 243, 236), (16, 24, 37)
+PREVIEW = "--preview" in sys.argv                   # borrador rápido: ampliación normal en vez de Real-ESRGAN
 
 MODEL_URLS = {
     "x4": "https://huggingface.co/imgdesignart/realesrgan-x4-onnx/resolve/main/onnx/model.onnx",
     "x2": "https://huggingface.co/JoPmt/Real_Esrgan_x2_Onnx_Tflite_Tfjs/resolve/main/model.onnx",
 }
 
-# ------------------------------------------------------------------ planos del documental
-# nombre: (segundo de inicio en el original, centro del recorte en x, en y (0–1), balance de color R,G,B)
+# ------------------------------------------------------------------ planos
+# nombre: (vídeo, segundo, "video" o "foto", centro del encuadre x, y (0–1))
+DOC = "colores_de_la_vida"
 SHOTS = {
-    "otono_aereo":    (65.0, 0.5, 0.5, None),
-    "amanita":        (832.0, 0.5, 0.45, None),
-    "petirrojo":      (861.0, 0.5, 0.45, None),
-    "rojo":           (985.0, 0.5, 0.5, None),
-    "pottoka_nieve":  (154.3, 0.47, 0.5, (0.95, 1.0, 1.05)),      # la nieve del original tira a rosa
-    "arbol_nieve":    (144.8, 0.5, 0.5, (0.95, 1.0, 1.05)),
-    "acebo":          (211.9, 0.5, 0.55, (0.95, 1.0, 1.05)),
-    "pottoka_argoma": (207.0, 0.52, 0.5, (0.96, 1.0, 1.04)),
-    "cascada":        (628.0, 0.5, 0.5, None),
-    "lavandera":      (503.2, 0.55, 0.5, None),
-    "salamandra":     (492.0, 0.5, 0.5, None),
-    "libelula":       (598.5, 0.42, 0.5, None),
-    "mariposa":       (600.9, 0.5, 0.5, None),
-    "hayedo_sol":     (612.0, 0.5, 0.5, None),
-    "valle":          (781.0, 0.42, 0.5, None),
-    "arboles_ocaso":  (520.5, 0.55, 0.5, None),
+    # el sitio (documental)
+    "otono_aereo":  (DOC, 65.0, "video", 0.5, 0.5),
+    "cascada":      (DOC, 627.85, "video", 0.5, 0.5),
+    "hayedo_sol":   (DOC, 612.0, "video", 0.5, 0.45),
+    # apicultura
+    "apicultores":  ("erleak", 32.5, "foto", 0.5, 0.5),       # caras tapadas por el velo
+    "abeja":        ("erleak", 23.25, "foto", 0.55, 0.5),
+    "panal":        ("erleak", 69.6, "foto", 0.4, 0.4),
+    # pan
+    "amasar":       ("elikadura", 43.9, "video", 0.45, 0.5),
+    "grano":        ("agorregi", 32.4, "video", 0.35, 0.5),
+    "panes":        ("elikadura", 48.5, "foto", 0.5, 0.5),
+    "mesa_pan":     ("elikadura", 88.5, "foto", 0.42, 0.55),
+    # ferrería y molino de Agorregi
+    "herrero":      ("agorregi", 26.8, "video", 0.55, 0.5),
+    "reja_agua":    ("agorregi", 15.85, "video", 0.5, 0.5),
+    "tunel":        ("agorregi", 34.35, "video", 0.5, 0.5),
+    "hierro":       ("agorregi", 30.22, "video", 0.5, 0.5),
+    "fuego":        ("agorregi", 24.85, "video", 0.5, 0.5),
+    "molino":       ("elikadura", 66.0, "foto", 0.3, 0.6),
+    # cierre
+    "caserio":      ("elikadura", 8.0, "foto", 0.6, 0.45),     # encuadre que deja fuera al grupo de visitantes
 }
 
-# ------------------------------------------------------------------ huecos
+GAIN = {"herrero": 1.3, "fuego": 1.25}             # planos que se aclaran (el interior de la ferrería es muy oscuro)
+
+# ------------------------------------------------------------------ huecos y guion
 GAP = 9
 BANDS = [(0, 0, W, 634), (0, 643, W, 634), (0, 1286, W, 634)]
 HALVES = [(0, 0, W, 956), (0, 964, W, 956)]
 FULL = (0, 0, W, H)
 
-# (plano, hueco, desde, hasta, entrada, modelo, acercamiento final)
+# (plano, hueco, desde, hasta, entrada, acercamiento (inicio, fin))
 TILES = [
-    # OTOÑO
-    ("otono_aereo", BANDS[0], 0 * B, 6 * B, "right", "x2", 1.0),
-    ("amanita", BANDS[1], 1 * B, 4 * B, "left", "x2", 1.0),
-    ("petirrojo", BANDS[1], 4 * B, 6 * B, None, "x2", 1.0),
-    ("rojo", BANDS[2], 2 * B, 6 * B, "right", "x2", 1.0),
-    # INVIERNO
-    ("pottoka_nieve", FULL, 6 * B, 8 * B, None, "x4", 1.03),
-    ("arbol_nieve", HALVES[0], 8 * B, 10 * B, None, "x2", 1.0),
-    ("acebo", HALVES[1], 8 * B, 10 * B, None, "x2", 1.0),
-    ("pottoka_argoma", FULL, 10 * B, 12 * B, None, "x4", 1.03),
-    # PRIMAVERA
-    ("cascada", BANDS[0], 12 * B, 15 * B, "right", "x2", 1.0),
-    ("lavandera", BANDS[1], 12.5 * B, 15 * B, "left", "x2", 1.0),
-    ("salamandra", BANDS[2], 13 * B, 15 * B, "right", "x2", 1.0),
-    ("libelula", HALVES[0], 15 * B, 18 * B, None, "x2", 1.0),
-    ("mariposa", HALVES[1], 15 * B, 18 * B, None, "x2", 1.0),
-    # VERANO
-    ("hayedo_sol", FULL, 18 * B, 20 * B, None, "x4", 1.03),
-    ("valle", FULL, 20 * B, 22 * B, None, "x4", 1.03),
+    # EL SITIO
+    ("otono_aereo", BANDS[0], 0 * B, 6 * B, "right", (1, 1)),
+    ("hayedo_sol", BANDS[1], 1 * B, 6 * B, "left", (1, 1)),
+    ("cascada", BANDS[2], 2 * B, 6 * B, "right", (1, 1)),
+    # APICULTURA
+    ("apicultores", FULL, 6 * B, 8 * B, None, (1.0, 1.08)),
+    ("abeja", HALVES[0], 8 * B, 10 * B, None, (1.0, 1.06)),
+    ("panal", HALVES[1], 8 * B, 10 * B, None, (1.06, 1.0)),
+    # PAN
+    ("amasar", HALVES[0], 10 * B, 12 * B, None, (1, 1)),
+    ("grano", HALVES[1], 10 * B, 12 * B, None, (1, 1)),
+    ("panes", FULL, 12 * B, 14 * B, None, (1.0, 1.08)),
+    ("mesa_pan", FULL, 14 * B, 15 * B, None, (1.04, 1.08)),
+    # OFICIOS
+    ("herrero", HALVES[0], 15 * B, 17 * B, None, (1, 1)),
+    ("reja_agua", HALVES[1], 15 * B, 17 * B, None, (1, 1)),
+    ("tunel", BANDS[0], 17 * B, 19 * B, "right", (1, 1)),
+    ("hierro", BANDS[1], 17.5 * B, 19 * B, "left", (1, 1)),
+    ("fuego", BANDS[2], 18 * B, 19 * B, "right", (1, 1)),
+    ("molino", FULL, 19 * B, 21 * B, None, (1.0, 1.07)),
     # CIERRE
-    ("arboles_ocaso", FULL, 22 * B, 26 * B, None, "x4", 1.08),
+    ("caserio", FULL, 21 * B, 26 * B, None, (1.12, 1.0)),
 ]
 DURATION = 26 * B                                   # 17,33 s
-FLASH_AT = 6 * B                                    # destello blanco al entrar en el invierno
-SEASONS = [(0.9, 3.65, "OTOÑO", "Udazkena"), (4.35, 7.65, "INVIERNO", "Negua"),
-           (8.45, 11.65, "PRIMAVERA", "Udaberria"), (12.35, 14.45, "VERANO", "Uda")]
-TITLE_AT = 15.25
-TITLE, SUBTITLE = "Pagoeta", "PARQUE NATURAL · AIA, GIPUZKOA"
-CREDIT = "Imágenes: «Pagoeta. Los colores de la vida» · Diputación Foral de Gipuzkoa"
-PREVIEW = "--preview" in sys.argv                   # borrador rápido: ampliación normal en vez de Real-ESRGAN
+LABELS = [(0.9, 3.65, "PARQUE NATURAL", "Pagoeta"), (4.3, 6.45, "APICULTURA", "Erleen sekretuak"),
+          (6.95, 9.8, "TALLER DE PAN", "Ogia egin"), (10.3, 13.8, "FERRERÍA Y MOLINO", "Agorregi")]
+END_AT = 21 * B + 0.45                              # entra el bloque final
+TITLE, TAGLINE, PLACE = "Iturraran", "APICULTURA · PAN · OFICIOS", "Parque Natural de Pagoeta · Aia"
+CREDIT = "Imágenes: Iturraran Parketxea – Gipuzkoa Natura · «Pagoeta. Los colores de la vida», Diputación Foral de Gipuzkoa"
 OUT_NAME = "basqplan_collage_pagoeta" + ("_borrador" if PREVIEW else "")
+
+
+# ------------------------------------------------------------------ lectura del original
+def grab(src, t, n=1):
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{t}", "-i", str(SRC / f"{src}.mp4"), "-frames:v", str(n),
+                          "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout
+    return np.frombuffer(raw, np.uint8).reshape(-1, 360, 480, 3)
+
+
+def safe_box(src, t):
+    """Zona con imagen: los originales traen bordes negros (y las fotos verticales, franjas a los lados)."""
+    if src == DOC:
+        return 7, 3, 471, 357
+    f = grab(src, t)[0].astype(np.float32).mean(-1)
+    cols, rows = np.where(f.mean(0) > 18)[0], np.where(f.mean(1) > 18)[0]
+    x0, x1, y0, y1 = cols[0] + 3, cols[-1] - 2, rows[0] + 3, rows[-1] - 2
+    return int(x0), int(y0), int(x0 + (x1 - x0) // 2 * 2), int(y0 + (y1 - y0) // 2 * 2)
 
 
 # ------------------------------------------------------------------ superresolución
@@ -116,15 +148,13 @@ def session(model):
             MODELS.mkdir(parents=True, exist_ok=True)
             print(f"  descargando modelo {model}…", flush=True)
             urllib.request.urlretrieve(MODEL_URLS[model], path)
-        so = ort.SessionOptions()
-        _sessions[model] = ort.InferenceSession(str(path), so, providers=["CPUExecutionProvider"])
+        _sessions[model] = ort.InferenceSession(str(path), providers=["CPUExecutionProvider"])
     return _sessions[model]
 
 
 def sr_x2(img):
     s = session("x2")
-    x = img.astype(np.float32).transpose(2, 0, 1)[None] / 255
-    y = s.run(None, {s.get_inputs()[0].name: x})[0][0]
+    y = s.run(None, {s.get_inputs()[0].name: img.astype(np.float32).transpose(2, 0, 1)[None] / 255})[0][0]
     return (np.clip(y.transpose(1, 2, 0), 0, 1) * 255 + 0.5).astype(np.uint8)
 
 
@@ -133,8 +163,7 @@ def sr_x4(img, T=64, P=8):
     s = session("x4")
     name = s.get_inputs()[0].name
     h, w, _ = img.shape
-    x = img.astype(np.float32) / 255
-    xp = np.pad(x, ((P, P + T), (P, P + T), (0, 0)), mode="reflect")
+    xp = np.pad(img.astype(np.float32) / 255, ((P, P + T), (P, P + T), (0, 0)), mode="reflect")
     out = np.zeros((h * 4, w * 4, 3), np.float32)
     S = T - 2 * P
     for y0 in range(0, h, S):
@@ -145,43 +174,35 @@ def sr_x4(img, T=64, P=8):
     return (np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8)
 
 
-def crop_box(name, w, h):
-    """Recorte del original (en píxeles enteros) con la proporción del hueco, centrado donde indica SHOTS."""
-    _, cx, cy, _ = SHOTS[name]
-    l, t, r, b = SAFE
+def fit_box(iw, ih, w, h, cx, cy, z=1.0):
+    """Recorte con la proporción del hueco (w×h) dentro de una imagen iw×ih, centrado en (cx, cy), ampliado z."""
     a = w / h
-    cw = min(r - l, (b - t) * a)
+    cw = min(iw, ih * a) / z
     ch = cw / a
-    x0 = min(max(l + cx * (r - l) - cw / 2, l), r - cw)
-    y0 = min(max(t + cy * (b - t) - ch / 2, t), b - ch)
-    return int(x0), int(y0), int(cw) // 2 * 2, int(ch) // 2 * 2       # ffmpeg recorta en tamaños pares
+    x0 = min(max(cx * iw - cw / 2, 0), iw - cw)
+    y0 = min(max(cy * ih - ch / 2, 0), ih - ch)
+    return x0, y0, x0 + cw, y0 + ch
 
 
-class Clip:
-    """Fotogramas de un plano, recortados, ampliados con Real-ESRGAN y estabilizados, al tamaño del hueco."""
-    def __init__(self, name, rect, length, model):
-        start, _, _, wb = SHOTS[name]
+class VideoClip:
+    """Tramo de vídeo recortado a su hueco, ampliado ×2 con Real-ESRGAN y estabilizado."""
+    def __init__(self, name, rect, length):
+        src, start, _, cx, cy = SHOTS[name]
         _, _, w, h = rect
         n = int(np.ceil(length * SRC_FPS)) + 2
-        x0, y0, cw, ch = crop_box(name, w, h)
-        key = hashlib.md5(f"{name}{start}{n}{model}{w}x{h}{x0},{y0},{cw},{ch},v2".encode()).hexdigest()[:12]
+        l, t, r, b = safe_box(src, start)
+        x0, y0, x1, y1 = fit_box(r - l, b - t, w, h, cx, cy)
+        crop = (l + int(x0), t + int(y0), int(x1 - x0) // 2 * 2, int(y1 - y0) // 2 * 2)
+        model = "lanczos" if PREVIEW else "x2"
+        key = hashlib.md5(f"{src}{start}{n}{model}{w}x{h}{crop}v3".encode()).hexdigest()[:12]
         self.dir = CACHE / f"{name}_{model}_{key}"
-        self.n, self.w, self.h = n, w, h
         if not (self.dir / "done").exists():
             self.dir.mkdir(parents=True, exist_ok=True)
-            raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{start}", "-i", str(SRC), "-frames:v", str(n),
-                                  "-vf", f"crop={cw}:{ch}:{x0}:{y0}", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
-                                 capture_output=True, check=True).stdout
-            frames = np.frombuffer(raw, np.uint8).reshape(-1, ch, cw, 3)
+            frames = grab(src, start, n)[:, crop[1]:crop[1] + crop[3], crop[0]:crop[0] + crop[2]]
             prev, t0 = None, time.time()
             for i, f in enumerate(frames):
-                if model == "lanczos":
-                    up = f
-                else:
-                    up = sr_x4(f) if model == "x4" else sr_x2(f)
+                up = f if PREVIEW else sr_x2(np.ascontiguousarray(f))
                 im = np.asarray(Image.fromarray(up).resize((w, h), Image.LANCZOS), np.float32)
-                if wb:
-                    im = im * np.array(wb, np.float32)
                 if prev is not None:                                   # menos parpadeo donde no hay movimiento
                     d = np.abs(im - prev).mean(-1, keepdims=True)
                     k = 0.45 * np.clip(1 - d / 14, 0, 1)
@@ -189,16 +210,41 @@ class Clip:
                 prev = im
                 Image.fromarray(np.clip(im, 0, 255).astype(np.uint8)).save(self.dir / f"{i:04d}.jpg", quality=95)
                 if i % 10 == 0:
-                    print(f"    {name} ({model}) {i + 1}/{len(frames)}  {time.time() - t0:.0f} s", flush=True)
+                    print(f"    {name} (vídeo ×2) {i + 1}/{len(frames)}  {time.time() - t0:.0f} s", flush=True)
             (self.dir / "done").write_text("ok")
         self.count = len(list(self.dir.glob("*.jpg")))
         self._last = (None, None)
 
-    def at(self, t):
+    def at(self, t, z=1.0):
         i = min(int(t * SRC_FPS), self.count - 1)
         if self._last[0] != i:
             self._last = (i, np.asarray(Image.open(self.dir / f"{i:04d}.jpg").convert("RGB")))
         return self._last[1]
+
+
+class StillClip:
+    """Foto fija: se amplía una vez ×4 con Real-ESRGAN y se anima con un acercamiento lento."""
+    def __init__(self, name, rect, length):
+        src, start, _, cx, cy = SHOTS[name]
+        l, t, r, b = safe_box(src, start)
+        model = "lanczos" if PREVIEW else "x4"
+        key = hashlib.md5(f"{src}{start}{(l, t, r, b)}{model}v3".encode()).hexdigest()[:12]
+        path = CACHE / f"{name}_foto_{model}_{key}.png"
+        if not path.exists():
+            CACHE.mkdir(parents=True, exist_ok=True)
+            f = np.ascontiguousarray(grab(src, start)[0][t:b, l:r])
+            t0 = time.time()
+            up = np.asarray(Image.fromarray(f).resize((f.shape[1] * 4, f.shape[0] * 4), Image.LANCZOS)) \
+                if PREVIEW else sr_x4(f)
+            Image.fromarray(up).save(path)
+            print(f"    {name} (foto ×4) {time.time() - t0:.0f} s", flush=True)
+        self.img = Image.open(path).convert("RGB")
+        self.size, self.c = rect[2:], (cx, cy)
+
+    def at(self, t, z=1.0):
+        w, h = self.size
+        box = fit_box(self.img.width, self.img.height, w, h, *self.c, z)
+        return np.asarray(self.img.resize((w, h), Image.LANCZOS, box=box))
 
 
 # ------------------------------------------------------------------ acabado
@@ -215,20 +261,20 @@ def ease_out(x):
 _yy, _xx = np.mgrid[0:H, 0:W].astype(np.float32)
 _r2 = ((_xx - W / 2) / (W / 2)) ** 2 * 0.8 + ((_yy - H / 2) / (H / 2)) ** 2 * 0.6
 VIGNETTE = (1 - 0.18 * np.clip(_r2, 0, 1.5))[..., None]
-LOWER = np.clip((_yy - 1250) / 670, 0, 1)[..., None] ** 1.5          # degradado para los rótulos de abajo
+LOWER = np.clip((_yy - 1180) / 740, 0, 1)[..., None] ** 1.4          # degradado para los rótulos de abajo
 _rng = np.random.default_rng(7)
 
 
 def grade(a, shade):
     a = a.astype(np.float32) / 255
     lum = (a * [0.2126, 0.7152, 0.0722]).sum(-1, keepdims=True)
-    a = a - 0.08 * (a - a ** 2) * (2 * a - 1)
+    a = a - 0.08 * (a - a ** 2) * (2 * a - 1)                         # curva en S suave
     a = 0.5 + (a - 0.5) * 1.04
-    a = a + np.array([-0.008, 0.003, 0.012]) * (1 - lum) ** 2
-    a = a + np.array([0.016, 0.006, -0.012]) * lum ** 2
+    a = a + np.array([-0.008, 0.003, 0.012]) * (1 - lum) ** 2          # sombras frías
+    a = a + np.array([0.016, 0.006, -0.012]) * lum ** 2                # luces cálidas
     a = a * VIGNETTE + 0.01
     if shade > 0:
-        a = a * (1 - 0.62 * shade * LOWER) + np.array(NAVY) / 255 * 0.62 * shade * LOWER
+        a = a * (1 - 0.66 * shade * LOWER) + np.array(NAVY) / 255 * 0.66 * shade * LOWER
     a = a + _rng.normal(0, 0.011, (H // 2, W // 2, 1)).repeat(2, 0).repeat(2, 1)
     return (np.clip(a, 0, 1) * 255).astype(np.uint8)
 
@@ -237,18 +283,19 @@ def font(name, size):
     return ImageFont.truetype(str(FONTS / name), size)
 
 
-F_SEASON = font("Fraunces_400Regular_Italic.ttf", 92)
+F_LABEL_BIG = font("Fraunces_400Regular_Italic.ttf", 88)
 F_SMALL = font("SpaceGrotesk_500Medium.ttf", 32)
 F_TITLE = font("Fraunces_400Regular_Italic.ttf", 150)
-F_SUB = font("SpaceGrotesk_500Medium.ttf", 36)
-F_CRED = font("SpaceGrotesk_400Regular.ttf", 21)
+F_TAG = font("SpaceGrotesk_500Medium.ttf", 34)
+F_PLACE = font("Fraunces_400Regular_Italic.ttf", 42)
+F_CRED = font("SpaceGrotesk_400Regular.ttf", 17)
+LOGO = render_logo(150, svg=LOGO_SVG)
 
 
 def spaced(d, xy, text, fnt, fill, track=6):
     """Texto centrado con espaciado entre letras (versalitas de la marca)."""
     widths = [d.textlength(c, font=fnt) for c in text]
-    total = sum(widths) + track * (len(text) - 1)
-    x = xy[0] - total / 2
+    x = xy[0] - (sum(widths) + track * (len(text) - 1)) / 2
     for c, w_ in zip(text, widths):
         d.text((x, xy[1]), c, font=fnt, fill=fill, anchor="ls")
         x += w_ + track
@@ -261,23 +308,19 @@ def label_alpha(t, t0, t1):
 # ------------------------------------------------------------------ montaje
 def main():
     OUT.mkdir(exist_ok=True)
-    print("Ampliando planos con Real-ESRGAN (la primera vez tarda)…", flush=True)
-    clips = []
-    for name, rect, t0, t1, enter, model, push in TILES:
-        clips.append(Clip(name, rect, t1 - t0 + 0.1, "lanczos" if PREVIEW else model))
+    print("Preparando planos (la primera vez se amplían con Real-ESRGAN y tarda)…", flush=True)
+    clips = [(StillClip if SHOTS[n][2] == "foto" else VideoClip)(n, rect, t1 - t0 + 0.1)
+             for n, rect, t0, t1, _, _ in TILES]
 
     def frame(t):
         img = np.empty((H, W, 3), np.uint8)
         img[:] = NAVY
-        for (name, (x, y, w, h), t0, t1, enter, model, push), clip in zip(TILES, clips):
+        for (name, (x, y, w, h), t0, t1, enter, (z0, z1)), clip in zip(TILES, clips):
             if not (t0 <= t < t1):
                 continue
-            f = clip.at(t - t0)
-            if push > 1.0:                                     # acercamiento lento y continuo
-                z = 1 + (push - 1) * smooth((t - t0) / (t1 - t0))
-                cw, ch = w / z, h / z
-                f = np.asarray(Image.fromarray(f).resize((w, h), Image.BICUBIC,
-                                                         box=((w - cw) / 2, (h - ch) / 2, (w + cw) / 2, (h + ch) / 2)))
+            f = clip.at(t - t0, z0 + (z1 - z0) * smooth((t - t0) / (t1 - t0)))
+            if name in GAIN:
+                f = np.clip(f.astype(np.float32) * GAIN[name], 0, 255).astype(np.uint8)
             dx = 0
             if enter:
                 e = ease_out((t - t0) / (0.55 * B))
@@ -286,29 +329,33 @@ def main():
                 img[y:y + h, x + dx:x + w] = f[:, :w - dx]
             else:
                 img[y:y + h, x:x + w + dx] = f[:, -dx:]
-        # rótulos
-        sa = max([label_alpha(t, a, b) for a, b, _, _ in SEASONS] + [0.0])
-        ta = ease_out((t - TITLE_AT) / 0.7) if t >= TITLE_AT else 0.0
-        out = Image.fromarray(grade(img, max(sa, ta)))
+        la = max([label_alpha(t, a, b) for a, b, _, _ in LABELS] + [0.0])
+        ea = ease_out((t - END_AT) / 0.7) if t >= END_AT else 0.0
+        out = Image.fromarray(grade(img, max(la, ea * 1.1)))
         d = ImageDraw.Draw(out, "RGBA")
-        k = t - FLASH_AT                                        # destello blanco: la nieve
-        if -0.1 <= k <= 0.35:
-            fa = smooth((k + 0.1) / 0.1) if k < 0 else 1 - smooth(k / 0.35)
-            d.rectangle((0, 0, W, H), fill=(255, 255, 255, int(230 * fa)))
-        for a, b, small, big in SEASONS:
+        for a, b, small, big in LABELS:
             al = label_alpha(t, a, b)
             if al > 0:
                 rise = 18 * (1 - ease_out((t - a) / 0.45))
-                spaced(d, (W / 2, 1626 + rise), small, F_SMALL, GOLD + (int(255 * al),))
-                d.text((W / 2, 1738 + rise), big, font=F_SEASON, fill=CREAM + (int(255 * al),), anchor="ms")
-        if ta > 0:
-            y = 1660 + 30 * (1 - ta)
-            d.text((W / 2, y), TITLE, font=F_TITLE, fill=CREAM + (int(255 * ta),), anchor="ms")
-            a2 = ease_out((t - TITLE_AT - 0.3) / 0.6)
-            d.line((W / 2 - 60 * a2, y + 46, W / 2 + 60 * a2, y + 46), fill=GOLD + (int(255 * a2),), width=3)
+                spaced(d, (W / 2, 1636 + rise), small, F_SMALL, GOLD + (int(255 * al),))
+                d.text((W / 2, 1746 + rise), big, font=F_LABEL_BIG, fill=CREAM + (int(255 * al),), anchor="ms")
+        if ea > 0:                                                     # bloque final: marca + experiencias
+            lg = LOGO.copy()
+            lg.putalpha(lg.getchannel("A").point(lambda v: int(v * ea)))
+            out = out.convert("RGBA")
+            out.alpha_composite(lg, ((W - lg.width) // 2, int(1268 + 24 * (1 - ea))))
+            out = out.convert("RGB")
+            d = ImageDraw.Draw(out, "RGBA")
+            y = 1570 + 30 * (1 - ea)
+            d.text((W / 2, y), TITLE, font=F_TITLE, fill=CREAM + (int(255 * ea),), anchor="ms")
+            a2 = ease_out((t - END_AT - 0.35) / 0.6)
             if a2 > 0:
-                spaced(d, (W / 2, y + 112), SUBTITLE, F_SUB, GOLD + (int(255 * a2),), track=3)
-        d.text((W / 2, H - 30), CREDIT, font=F_CRED, fill=(255, 255, 255, 120), anchor="ms")
+                d.line((W / 2 - 60 * a2, y + 44, W / 2 + 60 * a2, y + 44), fill=GOLD + (int(255 * a2),), width=3)
+                spaced(d, (W / 2, y + 112), TAGLINE, F_TAG, GOLD + (int(255 * a2),), track=4)
+            a3 = ease_out((t - END_AT - 0.7) / 0.6)
+            if a3 > 0:
+                d.text((W / 2, y + 180), PLACE, font=F_PLACE, fill=CREAM + (int(235 * a3),), anchor="ms")
+        d.text((W / 2, H - 28), CREDIT, font=F_CRED, fill=(255, 255, 255, 115), anchor="ms")
         return out
 
     dest = OUT / f"{OUT_NAME}.mp4"
