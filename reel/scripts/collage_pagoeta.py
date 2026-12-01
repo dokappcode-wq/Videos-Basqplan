@@ -98,23 +98,24 @@ FULL = (0, 0, W, H)
 
 # (plano, hueco, desde, hasta, entrada, acercamiento (inicio, fin))
 TILES = [
-    # EL SITIO: bosque (provisional: documental, hasta tener vídeos de bosque en HD)
-    ("otono_aereo", HALVES[0], 0 * B, 4 * B, None, (1, 1)),
-    ("hayedo_sol", HALVES[1], 0 * B, 4 * B, None, (1, 1)),
+    # EL SITIO: 3 franjas que entran a ritmo (en franjas, el original de baja resolución se nota menos)
+    ("otono_aereo", BANDS[0], 0 * B, 6 * B, "right", (1, 1)),
+    ("hayedo_sol", BANDS[1], 1 * B, 6 * B, "left", (1, 1)),
+    ("cascada", BANDS[2], 2 * B, 6 * B, "right", (1, 1)),
     # APICULTURA
-    ("apicultor_hd", FULL, 4 * B, 6 * B, None, (1, 1)),
-    ("abejas_hd", FULL, 6 * B, 8 * B, None, (1, 1)),
+    ("apicultor_hd", FULL, 6 * B, 8 * B, None, (1, 1)),
+    ("abejas_hd", FULL, 8 * B, 10 * B, None, (1, 1)),
     # PAN
-    ("amasar_hd", FULL, 8 * B, 10.5 * B, None, (1, 1)),
-    ("panes_hd", FULL, 10.5 * B, 13 * B, None, (1, 1)),
+    ("amasar_hd", FULL, 10 * B, 12.5 * B, None, (1, 1)),
+    ("panes_hd", FULL, 12.5 * B, 15 * B, None, (1, 1)),
     # OFICIOS
-    ("fragua_hd", FULL, 13 * B, 15 * B, None, (1, 1)),
-    ("martinete_hd", FULL, 15 * B, 17 * B, None, (1, 1)),
-    ("bosque_hd", FULL, 17 * B, 19 * B, None, (1.0, 1.06)),      # el arroyo, donde estaba el molino
+    ("fragua_hd", FULL, 15 * B, 17 * B, None, (1, 1)),
+    ("martinete_hd", FULL, 17 * B, 19 * B, None, (1, 1)),
+    ("bosque_hd", FULL, 19 * B, 21 * B, None, (1.0, 1.06)),      # el arroyo, donde estaba el molino
     # CIERRE
-    ("caserio", FULL, 19 * B, 24 * B, None, (1.12, 1.0)),
+    ("caserio", FULL, 21 * B, 26 * B, None, (1.12, 1.0)),
 ]
-DURATION = 24 * B                                   # 16 s
+DURATION = 26 * B                                   # 17,3 s
 LABELS = [(0.9, 3.65, "PARQUE NATURAL", "Pagoeta"), (4.3, 6.45, "APICULTURA", "Erleen sekretuak"),
           (6.95, 9.8, "TALLER DE PAN", "Ogia egin"), (10.3, 13.8, "FERRERÍA Y MOLINO", "Agorregi")]
 END_AT = 21 * B + 0.45                              # entra el bloque final
