@@ -6,7 +6,7 @@
 :root{--navy:#101825;--n2:#16233a;--cream:#F7F3EC;--gold:#C6A466;--mute:#9aa3b2}
 *{margin:0;box-sizing:border-box}body{background:#000}
 .s{width:1080px;height:1350px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#1b2a44 0,var(--navy) 60%);color:var(--cream);font-family:G;padding:80px 80px}
-.s:before{content:"";position:absolute;inset:0;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:90px 90px}
+.s:not(#s1):before{content:"";position:absolute;inset:0;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:90px 90px}
 .top{position:absolute;top:64px;left:80px;right:80px;display:flex;justify-content:space-between;align-items:center;font:500 22px GM;letter-spacing:.3em;color:var(--mute);z-index:3}
 .top b{color:var(--cream)} .brand{display:flex;gap:16px;align-items:center;font:600 34px F;letter-spacing:0;color:var(--cream)}.brand img{height:40px}
 .brand i{font-family:FI;color:var(--gold)}
@@ -23,10 +23,10 @@ p{font-size:34px;line-height:1.4;color:#c9ced8;position:relative}p strong{color:
 </style></head><body>
 
 <!-- 1 PORTADA -->
-<div class="s" id="s1" style="background:linear-gradient(#101825cc,#101825 78%),url(../brand/web/assets/img/vision/hero.jpg) center/cover">
+<div class="s" id="s1" style="background:radial-gradient(ellipse 70% 45% at 50% 48%,rgba(0,0,0,.55),rgba(0,0,0,.15) 75%),linear-gradient(rgba(0,0,0,.35),rgba(0,0,0,0) 25%,rgba(0,0,0,0) 75%,rgba(0,0,0,.5)),url(../brand/web/assets/img/vision/hero.jpg) center/cover">
 <div class="top"><span>PROYECTOS</span><span><b>01</b> | 06</span></div>
-<div style="text-align:center;margin-top:230px;position:relative">
-<img src="../brand/web/assets/logo/basqplan-symbol-duo.svg" style="width:300px;filter:drop-shadow(0 0 40px #C6A46688)">
+<div style="text-align:center;margin-top:230px;position:relative;text-shadow:0 4px 30px rgba(0,0,0,.7),0 2px 6px rgba(0,0,0,.5)">
+<img src="../brand/web/assets/logo/basqplan-symbol-duo.svg" style="width:300px;filter:drop-shadow(0 4px 24px rgba(0,0,0,.7))">
 <div style="font:600 170px F;letter-spacing:-.03em;margin-top:30px">basq<i style="font-family:FI;color:var(--gold)">plan</i></div>
 <div style="font:500 52px/1.2 GM;margin-top:30px">Euskadi, vivida<br>desde <em style="font-family:FI;color:var(--gold)">dentro.</em></div></div>
 <div style="position:absolute;bottom:70px;right:80px;font:500 24px GM;letter-spacing:.3em;color:var(--mute)">DESLIZA <span style="color:var(--gold)">⟶</span></div>
