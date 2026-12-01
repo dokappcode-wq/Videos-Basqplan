@@ -117,6 +117,8 @@ LABELS = [(0.9, 3.65, "PARQUE NATURAL", "Pagoeta"), (4.3, 6.45, "APICULTURA", "E
 END_AT = 21 * B + 0.45                              # entra el bloque final
 TITLE, TAGLINE, PLACE = "Iturraran", "APICULTURA · PAN · OFICIOS", "Parque Natural de Pagoeta · Aia"
 CREDIT = "Imágenes: Iturraran Parketxea – Gipuzkoa Natura · «Pagoeta. Los colores de la vida», Diputación Foral de Gipuzkoa"
+SOLO_TITULO = True                                  # sin rótulos, créditos ni logotipo: solo TITLE_ONLY al final
+TITLE_ONLY, TITLE_ONLY_AT = "Pagoeta basoa", 21 * B + 0.3
 OUT_NAME = "basqplan_collage_pagoeta" + ("_borrador" if PREVIEW else "")
 
 
@@ -313,6 +315,7 @@ F_TITLE = font("Fraunces_400Regular_Italic.ttf", 150)
 F_TAG = font("SpaceGrotesk_500Medium.ttf", 34)
 F_PLACE = font("Fraunces_400Regular_Italic.ttf", 42)
 F_CRED = font("SpaceGrotesk_400Regular.ttf", 17)
+F_NEUTRAL = font("Montserrat_500Medium.ttf", 92)      # letra neutra para el título
 LOGO = render_logo(150, svg=LOGO_SVG)
 
 
@@ -353,6 +356,14 @@ def main():
                 img[y:y + h, x + dx:x + w] = f[:, :w - dx]
             else:
                 img[y:y + h, x:x + w + dx] = f[:, -dx:]
+        if SOLO_TITULO:                                                # versión sin textos: solo «Pagoeta basoa»
+            ta = ease_out((t - TITLE_ONLY_AT) / 0.8) if t >= TITLE_ONLY_AT else 0.0
+            out = Image.fromarray(grade(img, 0.55 * ta))
+            if ta > 0:
+                d = ImageDraw.Draw(out, "RGBA")
+                d.text((W / 2, 1640 + 24 * (1 - ta)), TITLE_ONLY, font=F_NEUTRAL, fill=(255, 255, 255, int(255 * ta)),
+                       anchor="ms")
+            return out
         la = max([label_alpha(t, a, b) for a, b, _, _ in LABELS] + [0.0])
         ea = ease_out((t - END_AT) / 0.7) if t >= END_AT else 0.0
         out = Image.fromarray(grade(img, max(la, ea * 1.1)))

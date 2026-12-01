@@ -243,7 +243,8 @@ def overlay(img, t):
         a2 = ease_out((k - 0.25) / 0.6)
         d.line((W / 2 - 60 * a2, y + 48, W / 2 + 60 * a2, y + 48), fill=GOLD + (int(255 * a2),), width=3)
         d.text((W / 2, y + 112), SUBTITLE, font=F_SUB, fill=GOLD + (int(255 * a2),), anchor="ms")
-    d.text((W / 2, H - 36), CREDIT, font=F_CRED, fill=(255, 255, 255, 120), anchor="ms")
+    if not INTRO:                                       # la versión de entrada va sin textos
+        d.text((W / 2, H - 36), CREDIT, font=F_CRED, fill=(255, 255, 255, 120), anchor="ms")
     return img
 
 
