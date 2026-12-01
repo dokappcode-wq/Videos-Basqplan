@@ -61,6 +61,7 @@ SHOTS = {
     "apicultores":  ("erleak", 32.5, "foto", 0.5, 0.5),       # caras tapadas por el velo
     "abeja":        ("erleak", 23.25, "foto", 0.55, 0.5),
     "panal":        ("erleak", 69.6, "foto", 0.4, 0.4),      # se limpia con panal_limpio()
+    "bosque_hd":    ("pexels/bosque_17388064.mp4", 1.0, "hd", 0.5, 0.5),
     # apicultura y forja (vídeos verticales de Pexels, licencia Pexels: uso comercial libre)
     "apicultor_hd": ("pexels/apicultor_17277692.mp4", 2.2, "hd", 0.5, 0.5),
     "abejas_hd":    ("pexels/abejas_12965676.mp4", 0.3, "hd", 0.5, 0.5),
@@ -96,24 +97,22 @@ FULL = (0, 0, W, H)
 
 # (plano, hueco, desde, hasta, entrada, acercamiento (inicio, fin))
 TILES = [
-    # EL SITIO
-    ("otono_aereo", BANDS[0], 0 * B, 6 * B, "right", (1, 1)),
-    ("hayedo_sol", BANDS[1], 1 * B, 6 * B, "left", (1, 1)),
-    ("cascada", BANDS[2], 2 * B, 6 * B, "right", (1, 1)),
+    # EL SITIO: arroyo del bosque (vídeo vertical de Pexels) con acercamiento lento
+    ("bosque_hd", FULL, 0 * B, 4 * B, None, (1.0, 1.06)),
     # APICULTURA
-    ("apicultor_hd", FULL, 6 * B, 8 * B, None, (1, 1)),
-    ("abejas_hd", FULL, 8 * B, 10 * B, None, (1, 1)),
+    ("apicultor_hd", FULL, 4 * B, 6 * B, None, (1, 1)),
+    ("abejas_hd", FULL, 6 * B, 8 * B, None, (1, 1)),
     # PAN
-    ("amasar_hd", FULL, 10 * B, 12.5 * B, None, (1, 1)),
-    ("panes_hd", FULL, 12.5 * B, 15 * B, None, (1, 1)),
+    ("amasar_hd", FULL, 8 * B, 10.5 * B, None, (1, 1)),
+    ("panes_hd", FULL, 10.5 * B, 13 * B, None, (1, 1)),
     # OFICIOS
-    ("fragua_hd", FULL, 15 * B, 17 * B, None, (1, 1)),
-    ("martinete_hd", FULL, 17 * B, 19 * B, None, (1, 1)),
-    ("molino", FULL, 19 * B, 21 * B, None, (1.0, 1.07)),
+    ("fragua_hd", FULL, 13 * B, 15 * B, None, (1, 1)),
+    ("martinete_hd", FULL, 15 * B, 17 * B, None, (1, 1)),
+    ("molino", FULL, 17 * B, 19 * B, None, (1.0, 1.07)),
     # CIERRE
-    ("caserio", FULL, 21 * B, 26 * B, None, (1.12, 1.0)),
+    ("caserio", FULL, 19 * B, 24 * B, None, (1.12, 1.0)),
 ]
-DURATION = 26 * B                                   # 17,33 s
+DURATION = 24 * B                                   # 16 s
 LABELS = [(0.9, 3.65, "PARQUE NATURAL", "Pagoeta"), (4.3, 6.45, "APICULTURA", "Erleen sekretuak"),
           (6.95, 9.8, "TALLER DE PAN", "Ogia egin"), (10.3, 13.8, "FERRERÍA Y MOLINO", "Agorregi")]
 END_AT = 21 * B + 0.45                              # entra el bloque final
@@ -243,7 +242,13 @@ class HDClip:
         print(f"    {name} (HD) {len(self.frames)} fotogramas", flush=True)
 
     def at(self, t, z=1.0):
-        return self.frames[min(int(t * FPS), len(self.frames) - 1)]
+        f = self.frames[min(int(t * FPS), len(self.frames) - 1)]
+        if z == 1.0:
+            return f
+        h, w = f.shape[:2]
+        cw, ch = w / z, h / z
+        return np.asarray(Image.fromarray(f).resize((w, h), Image.BICUBIC,
+                                                    box=((w - cw) / 2, (h - ch) / 2, (w + cw) / 2, (h + ch) / 2)))
 
 
 def panal_limpio():
