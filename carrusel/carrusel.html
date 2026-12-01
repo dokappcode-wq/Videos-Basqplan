@@ -1,0 +1,89 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:F;src:url(../fonts/Fraunces_600SemiBold.ttf)}
+@font-face{font-family:FI;src:url(../fonts/Fraunces_400Regular_Italic.ttf)}
+@font-face{font-family:G;src:url(../fonts/SpaceGrotesk_400Regular.ttf)}
+@font-face{font-family:GM;src:url(../fonts/SpaceGrotesk_500Medium.ttf)}
+:root{--navy:#101825;--n2:#16233a;--cream:#F7F3EC;--gold:#C6A466;--mute:#9aa3b2}
+*{margin:0;box-sizing:border-box}body{background:#000}
+.s{width:1080px;height:1350px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#1b2a44 0,var(--navy) 60%);color:var(--cream);font-family:G;padding:80px 80px}
+.s:before{content:"";position:absolute;inset:0;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:90px 90px}
+.top{position:absolute;top:64px;left:80px;right:80px;display:flex;justify-content:space-between;align-items:center;font:500 22px GM;letter-spacing:.3em;color:var(--mute);z-index:3}
+.top b{color:var(--cream)} .brand{display:flex;gap:16px;align-items:center;font:600 34px F;letter-spacing:0;color:var(--cream)}.brand img{height:40px}
+.brand i{font-family:FI;color:var(--gold)}
+h1{font:600 150px/0.95 F;letter-spacing:-.02em;margin-top:120px;position:relative}
+h1 em{font-family:FI;font-style:normal;color:var(--gold)}
+.lab{font:500 22px GM;letter-spacing:.3em;color:var(--gold);margin:50px 0 24px;position:relative}.lab:before{content:"● ";font-size:14px}
+p{font-size:34px;line-height:1.4;color:#c9ced8;position:relative}p strong{color:var(--cream);font-weight:normal;font-family:GM}
+.card{background:#ffffff0a;border:1px solid #ffffff1c;border-radius:24px;padding:28px;position:relative}
+.card h3{font:500 32px GM;margin-bottom:8px}.card span{font-size:24px;color:var(--mute);line-height:1.35}
+.line{position:absolute;left:0;right:0;bottom:0;height:6px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+.ph{background-size:cover;background-position:center;border-radius:28px;border:2px solid #C6A46655;position:relative;overflow:hidden}
+.ph:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 45%,#101825ee)}
+.num{width:44px;height:44px;border-radius:50%;background:var(--gold);color:var(--navy);font:500 24px GM;display:grid;place-items:center;flex:none}
+</style></head><body>
+
+<!-- 1 PORTADA -->
+<div class="s" id="s1" style="background:linear-gradient(#101825cc,#101825 78%),url(../brand/web/assets/img/vision/hero.jpg) center/cover">
+<div class="top"><span>PROYECTOS</span><span><b>01</b> | 06</span></div>
+<div style="text-align:center;margin-top:230px;position:relative">
+<img src="../brand/web/assets/logo/basqplan-symbol-duo.svg" style="width:300px;filter:drop-shadow(0 0 40px #C6A46688)">
+<div style="font:600 170px F;letter-spacing:-.03em;margin-top:30px">basq<i style="font-family:FI;color:var(--gold)">plan</i></div>
+<div style="font:500 52px/1.2 GM;margin-top:30px">Euskadi, vivida<br>desde <em style="font-family:FI;color:var(--gold)">dentro.</em></div></div>
+<div style="position:absolute;bottom:70px;right:80px;font:500 24px GM;letter-spacing:.3em;color:var(--mute)">DESLIZA <span style="color:var(--gold)">⟶</span></div>
+<div class="line"></div></div>
+
+<!-- 2 POR QUÉ NACE -->
+<div class="s" id="s2"><div class="top"><span class="brand"><img src="../brand/web/assets/logo/basqplan-symbol-duo.svg">basq<i>plan</i></span><span>PROYECTOS | <b>02</b> / 06</span></div>
+<h1 style="font-size:130px;margin-top:110px">¿POR QUÉ<br><em>NACE?</em></h1>
+<div style="display:flex;gap:50px;margin-top:50px;position:relative">
+<div style="flex:1.1"><p>Euskadi se visita deprisa: <strong>una foto en Gaztelugatxe, unos pintxos y a casa.</strong></p><br><p>Pero lo que hace único a este país <strong>no sale en las guías:</strong> está en sus caseríos, sus barcos y su gente.</p></div>
+<div class="ph" style="flex:.9;height:400px;background-image:url(../brand/web/assets/img/nosotros-bilbao.jpg)"><div style="position:absolute;bottom:24px;left:24px;z-index:2;font:500 20px GM;letter-spacing:.2em;color:var(--gold)">LO QUE NO SE VE</div></div></div>
+<div class="lab">NUESTROS VALORES</div>
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:20px;position:relative">
+<div class="card"><h3>Autenticidad</h3><span>Solo experiencias reales, con gente del lugar.</span></div>
+<div class="card"><h3>Raíz local</h3><span>Productores, artesanos y marinos vascos.</span></div>
+<div class="card"><h3>Cuidado</h3><span>Grupos pequeños y sin prisas.</span></div></div>
+<div style="font:500 40px/1.2 GM;margin-top:40px;position:relative;color:var(--mute)">Basqplan nace para <span style="color:var(--cream)">abrir la puerta de la Euskadi auténtica.</span></div>
+<div class="line"></div></div>
+
+<!-- 3 QUÉ HACEMOS -->
+<div class="s" id="s3"><div class="top"><span class="brand"><img src="../brand/web/assets/logo/basqplan-symbol-duo.svg">basq<i>plan</i></span><span>PROYECTOS | <b>03</b> / 06</span></div>
+<h1 style="font-size:130px">¿QUÉ<br><em>HACEMOS?</em></h1>
+<div class="lab">EXPERIENCIAS QUE SE VIVEN</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;position:relative">
+<div class="ph" style="height:330px;background-image:url(../brand/web/assets/img/k5-barco-flysch.jpg);background-position:30% 50%"><div style="position:absolute;bottom:22px;left:24px;z-index:2"><h3 style="font:500 32px GM">Barco por el Flysch</h3><span style="font-size:22px;color:#c9ced8">50 millones de años desde el mar.</span></div></div>
+<div class="ph" style="height:330px;background-image:url(../brand/web/assets/img/granja-txakoli-v.jpg)"><div style="position:absolute;bottom:22px;left:24px;z-index:2"><h3 style="font:500 32px GM">Txakoli y caserío</h3><span style="font-size:22px;color:#c9ced8">Viñedo, bodega y mesa vasca.</span></div></div>
+<div class="ph" style="height:330px;background-image:url(../brand/web/assets/img/ceramica-ganeta.jpg);background-position:right"><div style="position:absolute;bottom:22px;left:24px;z-index:2"><h3 style="font:500 32px GM">Oficios y cerámica</h3><span style="font-size:22px;color:#c9ced8">Con las manos de un artesano.</span></div></div>
+<div class="ph" style="height:330px;background-image:url(../brand/web/assets/img/anchoas-gaintza-getaria.jpg);background-position:left"><div style="position:absolute;bottom:22px;left:24px;z-index:2"><h3 style="font:500 32px GM">Getaria y anchoas</h3><span style="font-size:22px;color:#c9ced8">Del puerto a la lata.</span></div></div></div>
+<div class="line"></div></div>
+
+<!-- 4 CÓMO LO HACEMOS -->
+<div class="s" id="s4"><div class="top"><span class="brand"><img src="../brand/web/assets/logo/basqplan-symbol-duo.svg">basq<i>plan</i></span><span>PROYECTOS | <b>04</b> / 06</span></div>
+<h1 style="font-size:120px">TODO, EN UNA<br>SOLA <em>RESERVA.</em></h1>
+<p style="margin-top:36px">Tú eliges el plan. <strong>Nosotros nos ocupamos de todo lo demás.</strong></p>
+<div style="display:flex;flex-direction:column;gap:20px;margin-top:50px;position:relative">
+<div class="card" style="display:flex;gap:26px;align-items:center"><div class="num">1</div><div><h3>Eliges tu experiencia</h3><span>Mar, monte, gastronomía u oficios. O combinadas.</span></div></div>
+<div class="card" style="display:flex;gap:26px;align-items:center"><div class="num">2</div><div><h3>Reservas en un clic</h3><span>Una sola reserva, sin hablar con cinco proveedores.</span></div></div>
+<div class="card" style="display:flex;gap:26px;align-items:center"><div class="num">3</div><div><h3>Te acompañamos</h3><span>Guías locales, transporte y horarios cuadrados.</span></div></div>
+<div class="card" style="display:flex;gap:26px;align-items:center;border-color:var(--gold);background:#C6A46618"><div class="num">4</div><div><h3>Tú solo disfrutas.</h3><span>Y te vas conociendo Euskadi como uno de aquí.</span></div></div></div>
+<div class="line"></div></div>
+
+<!-- 5 EQUIPO -->
+<div class="s" id="s5"><div class="top"><span class="brand"><img src="../brand/web/assets/logo/basqplan-symbol-duo.svg">basq<i>plan</i></span><span>PROYECTOS | <b>05</b> / 06</span></div>
+<h1>EL <em>EQUIPO.</em></h1>
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:60px;position:relative">
+<div class="ph" style="height:560px;background-image:url(../brand/web/assets/img/equipo/menu-hegoi.jpg)"><div style="position:absolute;bottom:26px;left:22px;z-index:2"><div style="font:500 18px GM;letter-spacing:.2em;color:var(--gold)">[ROL]</div><h3 style="font:600 40px F">Hegoi</h3><span style="font-size:21px;color:#c9ced8">[Qué hace]</span></div></div>
+<div class="ph" style="height:560px;background-image:url(../brand/web/assets/img/equipo/menu-sergio.jpg)"><div style="position:absolute;bottom:26px;left:22px;z-index:2"><div style="font:500 18px GM;letter-spacing:.2em;color:var(--gold)">[ROL]</div><h3 style="font:600 40px F">Sergio</h3><span style="font-size:21px;color:#c9ced8">[Qué hace]</span></div></div>
+<div class="ph" style="height:560px;background-image:url(../brand/web/assets/img/equipo/menu-fernan.jpg)"><div style="position:absolute;bottom:26px;left:22px;z-index:2"><div style="font:500 18px GM;letter-spacing:.2em;color:var(--gold)">[ROL]</div><h3 style="font:600 40px F">Fernan</h3><span style="font-size:21px;color:#c9ced8">[Qué hace]</span></div></div></div>
+<p style="margin-top:60px">Tres vascos, <strong>una misma obsesión:</strong> que te vayas sintiéndote de aquí.</p>
+<div class="line"></div></div>
+
+<!-- 6 GANCHO -->
+<div class="s" id="s6" style="background:linear-gradient(#101825dd,#101825f5),url(../brand/web/assets/img/gaintza-barco-flysch.jpg) center/cover">
+<div class="top"><span class="brand"><img src="../brand/web/assets/logo/basqplan-symbol-duo.svg">basq<i>plan</i></span><span>PROYECTOS | <b>06</b> / 06</span></div>
+<h1 style="margin-top:200px;font-size:118px">¿PREPARADOS<br>PARA <em>DESCUBRIR</em><br>EUSKADI?</h1>
+<p style="margin-top:50px">Comenta <strong style="color:var(--gold)">EUSKADI</strong> y te enviamos nuestras experiencias y fechas disponibles.</p>
+<div style="margin-top:70px;display:inline-flex;gap:20px;align-items:center;background:var(--gold);color:var(--navy);font:500 40px GM;padding:30px 50px;border-radius:999px;position:relative">Reserva en basqplan.com ⟶</div>
+<div style="position:absolute;bottom:80px;left:80px;font:500 22px GM;letter-spacing:.3em;color:var(--mute)">PLAZAS LIMITADAS · GRUPOS PEQUEÑOS</div>
+<div class="line"></div></div>
+</body></html>
