@@ -55,6 +55,7 @@ DOC = "colores_de_la_vida"
 SHOTS = {
     # el sitio (documental)
     "otono_aereo":  (DOC, 65.0, "video", 0.5, 0.5),
+    "otono_aereo4": (DOC, 65.0, "video4", 0.5, 0.5),         # pantalla completa: Real-ESRGAN ×4 por fotograma
     "cascada":      (DOC, 627.85, "video", 0.5, 0.5),
     "hayedo_sol":   (DOC, 612.0, "video", 0.5, 0.45),
     # apicultura
@@ -98,8 +99,7 @@ FULL = (0, 0, W, H)
 # (plano, hueco, desde, hasta, entrada, acercamiento (inicio, fin))
 TILES = [
     # EL SITIO: bosque (provisional: documental, hasta tener vídeos de bosque en HD)
-    ("otono_aereo", HALVES[0], 0 * B, 4 * B, None, (1, 1)),
-    ("hayedo_sol", HALVES[1], 0 * B, 4 * B, None, (1, 1)),
+    ("otono_aereo4", FULL, 0 * B, 4 * B, None, (1.0, 1.05)),
     # APICULTURA
     ("apicultor_hd", FULL, 4 * B, 6 * B, None, (1, 1)),
     ("abejas_hd", FULL, 6 * B, 8 * B, None, (1, 1)),
@@ -198,7 +198,7 @@ class VideoClip:
         l, t, r, b = safe_box(src, start)
         x0, y0, x1, y1 = fit_box(r - l, b - t, w, h, cx, cy)
         crop = (l + int(x0), t + int(y0), int(x1 - x0) // 2 * 2, int(y1 - y0) // 2 * 2)
-        model = "lanczos" if PREVIEW else "x2"
+        model = "lanczos" if PREVIEW else ("x4" if SHOTS[name][2] == "video4" else "x2")
         key = hashlib.md5(f"{src}{start}{n}{model}{w}x{h}{crop}v3".encode()).hexdigest()[:12]
         self.dir = CACHE / f"{name}_{model}_{key}"
         if not (self.dir / "done").exists():
@@ -208,7 +208,7 @@ class VideoClip:
                 frames = [f for f in frames if f.mean() > 12]
             prev, t0 = None, time.time()
             for i, f in enumerate(frames):
-                up = f if PREVIEW else sr_x2(np.ascontiguousarray(f))
+                up = f if PREVIEW else (sr_x4 if model == "x4" else sr_x2)(np.ascontiguousarray(f))
                 im = np.asarray(Image.fromarray(up).resize((w, h), Image.LANCZOS), np.float32)
                 if prev is not None:                                   # menos parpadeo donde no hay movimiento
                     d = np.abs(im - prev).mean(-1, keepdims=True)
@@ -217,7 +217,7 @@ class VideoClip:
                 prev = im
                 Image.fromarray(np.clip(im, 0, 255).astype(np.uint8)).save(self.dir / f"{i:04d}.jpg", quality=95)
                 if i % 10 == 0:
-                    print(f"    {name} (vídeo ×2) {i + 1}/{len(frames)}  {time.time() - t0:.0f} s", flush=True)
+                    print(f"    {name} (vídeo {model}) {i + 1}/{len(frames)}  {time.time() - t0:.0f} s", flush=True)
             (self.dir / "done").write_text("ok")
         self.count = len(list(self.dir.glob("*.jpg")))
         self._last = (None, None)
@@ -226,7 +226,13 @@ class VideoClip:
         i = min(int(t * SRC_FPS), self.count - 1)
         if self._last[0] != i:
             self._last = (i, np.asarray(Image.open(self.dir / f"{i:04d}.jpg").convert("RGB")))
-        return self._last[1]
+        f = self._last[1]
+        if z == 1.0:
+            return f
+        h, w = f.shape[:2]
+        cw, ch = w / z, h / z
+        return np.asarray(Image.fromarray(f).resize((w, h), Image.BICUBIC,
+                                                    box=((w - cw) / 2, (h - ch) / 2, (w + cw) / 2, (h + ch) / 2)))
 
 
 class HDClip:
@@ -361,7 +367,7 @@ def label_alpha(t, t0, t1):
 def main():
     OUT.mkdir(exist_ok=True)
     print("Preparando planos (la primera vez se amplían con Real-ESRGAN y tarda)…", flush=True)
-    kinds = {"foto": StillClip, "hd": HDClip, "video": VideoClip}
+    kinds = {"foto": StillClip, "hd": HDClip, "video": VideoClip, "video4": VideoClip}
     clips = [kinds[SHOTS[n][2]](n, rect, t1 - t0 + 0.1) for n, rect, t0, t1, _, _ in TILES]
 
     def frame(t):
