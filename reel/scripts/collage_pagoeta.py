@@ -2,9 +2,9 @@
 
 Vende las tres experiencias (apicultura, taller de pan y ferrería y molino de Agorregi) además del sitio:
   0 – 4 s       EL SITIO      3 franjas que entran a ritmo: bosque desde el aire, hayedo a contraluz, cascada
-  4 – 6,7 s     APICULTURA    apicultores junto a la colmena · abeja + panal
+  4 – 6,7 s     APICULTURA    apicultor sacando un cuadro (vídeo) · cuadro lleno de abejas (4K)
   6,7 – 10 s    PAN           manos amasando (4K) · hogazas artesanas (4K)
-  10 – 14 s     OFICIOS       herrero en la forja + reja y agua · túnel, hierro al rojo, fuego · molino en el bosque
+  10 – 14 s     OFICIOS       fragua al rojo · martinete forjando una barra · molino de Agorregi en el bosque
   14 – 17,3 s   CIERRE        caserío Iturraran + logotipo + «Iturraran · APICULTURA · PAN · OFICIOS»
 Sin sonido. Ver pagoeta_completo.py para unirlo al zoom de entrada.
 
@@ -61,6 +61,11 @@ SHOTS = {
     "apicultores":  ("erleak", 32.5, "foto", 0.5, 0.5),       # caras tapadas por el velo
     "abeja":        ("erleak", 23.25, "foto", 0.55, 0.5),
     "panal":        ("erleak", 69.6, "foto", 0.4, 0.4),      # se limpia con panal_limpio()
+    # apicultura y forja (vídeos verticales de Pexels, licencia Pexels: uso comercial libre)
+    "apicultor_hd": ("pexels/apicultor_17277692.mp4", 2.2, "hd", 0.5, 0.5),
+    "abejas_hd":    ("pexels/abejas_12965676.mp4", 0.3, "hd", 0.5, 0.5),
+    "fragua_hd":    ("pexels/fragua_5846395.mp4", 2.0, "hd", 0.5, 0.5),
+    "martinete_hd": ("pexels/martinete_5846318.mp4", 3.5, "hd", 0.5, 0.5),
     # pan (vídeos 4K verticales de Pexels, licencia Pexels: uso comercial libre)
     "amasar_hd":    ("pexels/pan_5952083.mp4", 12.0, "hd", 0.5, 0.5),
     "panes_hd":     ("pexels/pan_5757795.mp4", 1.0, "hd", 0.5, 0.5),
@@ -96,18 +101,14 @@ TILES = [
     ("hayedo_sol", BANDS[1], 1 * B, 6 * B, "left", (1, 1)),
     ("cascada", BANDS[2], 2 * B, 6 * B, "right", (1, 1)),
     # APICULTURA
-    ("apicultores", FULL, 6 * B, 8 * B, None, (1.0, 1.08)),
-    ("abeja", HALVES[0], 8 * B, 10 * B, None, (1.0, 1.06)),
-    ("panal", HALVES[1], 8 * B, 10 * B, None, (1.06, 1.0)),
+    ("apicultor_hd", FULL, 6 * B, 8 * B, None, (1, 1)),
+    ("abejas_hd", FULL, 8 * B, 10 * B, None, (1, 1)),
     # PAN
     ("amasar_hd", FULL, 10 * B, 12.5 * B, None, (1, 1)),
     ("panes_hd", FULL, 12.5 * B, 15 * B, None, (1, 1)),
     # OFICIOS
-    ("herrero", HALVES[0], 15 * B, 17 * B, None, (1, 1)),
-    ("reja_agua", HALVES[1], 15 * B, 17 * B, None, (1, 1)),
-    ("tunel", BANDS[0], 17 * B, 19 * B, "right", (1, 1)),
-    ("hierro", BANDS[1], 17.5 * B, 19 * B, "left", (1, 1)),
-    ("fuego", BANDS[2], 18 * B, 19 * B, "right", (1, 1)),
+    ("fragua_hd", FULL, 15 * B, 17 * B, None, (1, 1)),
+    ("martinete_hd", FULL, 17 * B, 19 * B, None, (1, 1)),
     ("molino", FULL, 19 * B, 21 * B, None, (1.0, 1.07)),
     # CIERRE
     ("caserio", FULL, 21 * B, 26 * B, None, (1.12, 1.0)),
