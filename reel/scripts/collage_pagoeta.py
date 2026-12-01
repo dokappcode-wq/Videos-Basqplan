@@ -60,7 +60,7 @@ SHOTS = {
     # apicultura
     "apicultores":  ("erleak", 32.5, "foto", 0.5, 0.5),       # caras tapadas por el velo
     "abeja":        ("erleak", 23.25, "foto", 0.55, 0.5),
-    "panal":        ("erleak", 69.6, "foto", 0.4, 0.4),
+    "panal":        ("erleak", 69.6, "foto", 0.4, 0.4),      # se limpia con panal_limpio()
     # pan
     "amasar":       ("elikadura", 43.9, "video", 0.45, 0.5),
     "grano":        ("agorregi", 32.4, "video", 0.35, 0.5),
@@ -78,6 +78,7 @@ SHOTS = {
 }
 
 GAIN = {"herrero": 1.3, "fuego": 1.25}             # planos que se aclaran (el interior de la ferrería es muy oscuro)
+DROP_DARK = {"hierro"}                              # planos con un corte a negro en medio: se quitan esos fotogramas
 
 # ------------------------------------------------------------------ huecos y guion
 GAP = 9
@@ -189,7 +190,7 @@ class VideoClip:
     def __init__(self, name, rect, length):
         src, start, _, cx, cy = SHOTS[name]
         _, _, w, h = rect
-        n = int(np.ceil(length * SRC_FPS)) + 2
+        n = int(np.ceil(length * SRC_FPS)) + (10 if name in DROP_DARK else 2)
         l, t, r, b = safe_box(src, start)
         x0, y0, x1, y1 = fit_box(r - l, b - t, w, h, cx, cy)
         crop = (l + int(x0), t + int(y0), int(x1 - x0) // 2 * 2, int(y1 - y0) // 2 * 2)
@@ -199,6 +200,8 @@ class VideoClip:
         if not (self.dir / "done").exists():
             self.dir.mkdir(parents=True, exist_ok=True)
             frames = grab(src, start, n)[:, crop[1]:crop[1] + crop[3], crop[0]:crop[0] + crop[2]]
+            if name in DROP_DARK:
+                frames = [f for f in frames if f.mean() > 12]
             prev, t0 = None, time.time()
             for i, f in enumerate(frames):
                 up = f if PREVIEW else sr_x2(np.ascontiguousarray(f))
@@ -222,17 +225,38 @@ class VideoClip:
         return self._last[1]
 
 
+def panal_limpio():
+    """La foto del panal nunca sale limpia: «Sentitu» se desvanece mientras entra «eta zaindu ditzagun», en la
+    misma zona. Se toma la forma exacta de cada texto (del fotograma en que se ve fuerte) y cada píxel se coge
+    del fotograma en que su texto no está; donde se cruzan, del punto medio, en que los dos son casi invisibles."""
+    from PIL import ImageFilter
+    g = lambda tt: grab("erleak", tt)[0].astype(np.float32)
+
+    def soft(m):
+        im = Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(5))
+        return np.asarray(im.filter(ImageFilter.GaussianBlur(1.5)), np.float32)[..., None] / 255
+    late, mid, early = g(69.6), g(69.44), g(69.28)
+    md = soft(np.abs(g(70.6) - late).max(-1) > 22)              # «ditzagun»
+    ms = soft(np.abs(g(68.85) - early).max(-1) > 22)            # «Sentitu»
+    both = md * ms
+    return np.clip(late * (1 - md) + early * (md - both) + mid * both, 0, 255).astype(np.uint8)
+
+
+CLEAN = {"panal": panal_limpio}
+
+
 class StillClip:
     """Foto fija: se amplía una vez ×4 con Real-ESRGAN y se anima con un acercamiento lento."""
     def __init__(self, name, rect, length):
         src, start, _, cx, cy = SHOTS[name]
         l, t, r, b = safe_box(src, start)
         model = "lanczos" if PREVIEW else "x4"
-        key = hashlib.md5(f"{src}{start}{(l, t, r, b)}{model}v3".encode()).hexdigest()[:12]
+        key = hashlib.md5(f"{src}{start}{(l, t, r, b)}{model}{name in CLEAN}v3".encode()).hexdigest()[:12]
         path = CACHE / f"{name}_foto_{model}_{key}.png"
         if not path.exists():
             CACHE.mkdir(parents=True, exist_ok=True)
-            f = np.ascontiguousarray(grab(src, start)[0][t:b, l:r])
+            f = CLEAN[name]() if name in CLEAN else grab(src, start)[0]
+            f = np.ascontiguousarray(f[t:b, l:r])
             t0 = time.time()
             up = np.asarray(Image.fromarray(f).resize((f.shape[1] * 4, f.shape[0] * 4), Image.LANCZOS)) \
                 if PREVIEW else sr_x4(f)
@@ -274,7 +298,7 @@ def grade(a, shade):
     a = a + np.array([0.016, 0.006, -0.012]) * lum ** 2                # luces cálidas
     a = a * VIGNETTE + 0.01
     if shade > 0:
-        a = a * (1 - 0.66 * shade * LOWER) + np.array(NAVY) / 255 * 0.66 * shade * LOWER
+        a = a * (1 - 0.8 * shade * LOWER) + np.array(NAVY) / 255 * 0.8 * shade * LOWER
     a = a + _rng.normal(0, 0.011, (H // 2, W // 2, 1)).repeat(2, 0).repeat(2, 1)
     return (np.clip(a, 0, 1) * 255).astype(np.uint8)
 
