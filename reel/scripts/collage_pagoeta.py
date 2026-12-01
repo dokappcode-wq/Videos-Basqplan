@@ -33,6 +33,7 @@ OUT, FONTS = ROOT / "reel" / "output", ROOT / "fonts"
 CACHE, MODELS = ROOT / "reel" / "sr_cache", ROOT / "reel" / "sr_models"
 W, H, FPS, SRC_FPS = 1080, 1920, 30, 25
 SW, SH = 480, 360                                   # tamaño del original
+SAFE = (7, 3, 471, 357)                             # zona con imagen: el original trae bordes negros (x0, y0, x1, y1)
 B = 60 / 90                                         # un tiempo
 GOLD, CREAM, NAVY = (201, 168, 107), (247, 243, 236), (16, 24, 37)
 
@@ -146,12 +147,13 @@ def sr_x4(img, T=64, P=8):
 def crop_box(name, w, h):
     """Recorte del original (en píxeles enteros) con la proporción del hueco, centrado donde indica SHOTS."""
     _, cx, cy, _ = SHOTS[name]
+    l, t, r, b = SAFE
     a = w / h
-    cw = min(SW, SH * a)
+    cw = min(r - l, (b - t) * a)
     ch = cw / a
-    x0 = min(max(cx * SW - cw / 2, 0), SW - cw)
-    y0 = min(max(cy * SH - ch / 2, 0), SH - ch)
-    return int(round(x0)), int(round(y0)), int(round(cw)), int(round(ch))
+    x0 = min(max(l + cx * (r - l) - cw / 2, l), r - cw)
+    y0 = min(max(t + cy * (b - t) - ch / 2, t), b - ch)
+    return int(x0), int(y0), int(cw), int(ch)
 
 
 class Clip:
