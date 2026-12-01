@@ -7,3 +7,4 @@ output/_video.mp4
 reel/tiles_cache/
 reel/sr_cache/
 reel/sr_models/
+reel/output/*_borrador.mp4

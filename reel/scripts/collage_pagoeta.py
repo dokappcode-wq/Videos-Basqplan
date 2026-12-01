@@ -100,7 +100,8 @@ SEASONS = [(0.9, 3.65, "OTOÑO", "Udazkena"), (4.35, 7.65, "INVIERNO", "Negua"),
 TITLE_AT = 15.25
 TITLE, SUBTITLE = "Pagoeta", "PARQUE NATURAL · AIA, GIPUZKOA"
 CREDIT = "Imágenes: «Pagoeta. Los colores de la vida» · Diputación Foral de Gipuzkoa"
-OUT_NAME = "basqplan_collage_pagoeta"
+PREVIEW = "--preview" in sys.argv                   # borrador rápido: ampliación normal en vez de Real-ESRGAN
+OUT_NAME = "basqplan_collage_pagoeta" + ("_borrador" if PREVIEW else "")
 
 
 # ------------------------------------------------------------------ superresolución
@@ -153,7 +154,7 @@ def crop_box(name, w, h):
     ch = cw / a
     x0 = min(max(l + cx * (r - l) - cw / 2, l), r - cw)
     y0 = min(max(t + cy * (b - t) - ch / 2, t), b - ch)
-    return int(x0), int(y0), int(cw), int(ch)
+    return int(x0), int(y0), int(cw) // 2 * 2, int(ch) // 2 * 2       # ffmpeg recorta en tamaños pares
 
 
 class Clip:
@@ -174,7 +175,10 @@ class Clip:
             frames = np.frombuffer(raw, np.uint8).reshape(-1, ch, cw, 3)
             prev, t0 = None, time.time()
             for i, f in enumerate(frames):
-                up = sr_x4(f) if model == "x4" else sr_x2(f)
+                if model == "lanczos":
+                    up = f
+                else:
+                    up = sr_x4(f) if model == "x4" else sr_x2(f)
                 im = np.asarray(Image.fromarray(up).resize((w, h), Image.LANCZOS), np.float32)
                 if wb:
                     im = im * np.array(wb, np.float32)
@@ -260,7 +264,7 @@ def main():
     print("Ampliando planos con Real-ESRGAN (la primera vez tarda)…", flush=True)
     clips = []
     for name, rect, t0, t1, enter, model, push in TILES:
-        clips.append(Clip(name, rect, t1 - t0 + 0.1, model))
+        clips.append(Clip(name, rect, t1 - t0 + 0.1, "lanczos" if PREVIEW else model))
 
     def frame(t):
         img = np.empty((H, W, 3), np.uint8)
