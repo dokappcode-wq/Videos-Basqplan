@@ -1,78 +1,204 @@
-"""Collage de vídeos del Parque Natural de Pagoeta (vertical 1080×1920, 30 fps, 12 s, sin sonido).
+"""Collage del Parque Natural de Pagoeta por estaciones (vertical 1080×1920, 30 fps, 17,3 s, sin sonido).
 
-Material: vídeos oficiales de Iturraran Parketxea (Gipuzkoa Natura), en reel/pagoeta_src/.
-Solo planos de naturaleza, patrimonio y manos: sin caras de niños y sin los rótulos de los vídeos originales.
+Material: el documental «Pagoeta. Los colores de la vida» (Diputación Foral de Gipuzkoa), en
+reel/pagoeta_src/colores_de_la_vida.mp4. Solo planos limpios: sin fundidos ni rótulos del original.
 
-Estructura (rejilla de 90 BPM, 1 tiempo = 0,667 s):
-  0 – 4 s      3 franjas que entran una por tiempo; en 2,67 s cambian los tres planos a la vez.
-  4 – 6,67 s   2 mitades (arriba / abajo), dos cambios.
-  6,67 – 12 s  planos de uno en uno, a todo el ancho, sobre una copia desenfocada de sí mismos.
-               Al final, «PARQUE NATURAL DE PAGOETA».
+Guion (rejilla de 90 BPM, 1 tiempo = 0,667 s):
+  0 – 4 s       OTOÑO      3 franjas que entran a ritmo: bosque desde el aire, amanita → petirrojo, hojas rojas
+  4 – 8 s       INVIERNO   destello blanco → pottokas en la nieve · árbol nevado + acebo · pottoka entre la argoma
+  8 – 12 s      PRIMAVERA  3 franjas: cascada, lavandera cascadeña, salamandra · libélula + mariposa
+  12 – 14,7 s   VERANO     hayedo a contraluz · valle con sol
+  14,7 – 17,3 s CIERRE     árboles al atardecer con acercamiento lento + «Pagoeta · PARQUE NATURAL · AIA, GIPUZKOA»
 
-Los originales son de 480×360, así que cada formato está pensado para ampliarlos poco (×2,25 como mucho):
-antes de ampliar se limpia el ruido de compresión, y después se enfoca y se añade grano fino.
+Calidad: el original es de 480×360. Cada plano se recorta a su hueco y se amplía con Real-ESRGAN
+(red neuronal de superresolución, en ONNX): ×4 en los planos a pantalla completa y ×2 en franjas y mitades,
+donde la ampliación final es pequeña. Después se estabiliza el parpadeo entre fotogramas y se añade grano fino.
+El escalado es lento (≈15 s por fotograma ×4 en CPU), así que se guarda en reel/sr_cache/ (no se sube al
+repositorio): solo se calcula la primera vez o cuando cambia un plano.
+
+Modelos (se descargan solos a reel/sr_models/ desde Hugging Face):
+  ×4  imgdesignart/realesrgan-x4-onnx (RealESRGAN_x4plus)    ×2  JoPmt/Real_Esrgan_x2_Onnx_Tflite_Tfjs
+Requisitos: pip install onnxruntime; Pillow, NumPy y ffmpeg.
 
 Uso:  python3 reel/scripts/collage_pagoeta.py   → reel/output/basqplan_collage_pagoeta.mp4
 """
-import subprocess
+import hashlib, subprocess, sys, time, urllib.request
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parents[2]
-SRC, OUT, FONTS = ROOT / "reel" / "pagoeta_src", ROOT / "reel" / "output", ROOT / "fonts"
-W, H, FPS = 1080, 1920, 30
-BEAT = 60 / 90
+SRC = ROOT / "reel" / "pagoeta_src" / "colores_de_la_vida.mp4"
+OUT, FONTS = ROOT / "reel" / "output", ROOT / "fonts"
+CACHE, MODELS = ROOT / "reel" / "sr_cache", ROOT / "reel" / "sr_models"
+W, H, FPS, SRC_FPS = 1080, 1920, 30, 25
+SW, SH = 480, 360                                   # tamaño del original
+B = 60 / 90                                         # un tiempo
 GOLD, CREAM, NAVY = (201, 168, 107), (247, 243, 236), (16, 24, 37)
-GAP = 8                                   # separación entre franjas (navy)
 
-# (vídeo, segundo de inicio en el original) — tramos comprobados sin texto, sin caras y sin fundidos
-CLIPS = {
-    "cascada":     ("elikadura", 55.6),
-    "fuego":       ("agorregi", 25.1),
-    "lavandera":   ("animaliak", 32.1),
-    "puente":      ("elikadura", 68.1),
-    "hierro":      ("agorregi", 30.0),
-    "salamandra":  ("animaliak", 42.1),
-    "caserio":     ("elikadura", 6.6),
-    "amasar":      ("elikadura", 44.1),
-    "molino":      ("elikadura", 65.6),
-    "pan":         ("elikadura", 87.6),
-    "tunel":       ("agorregi", 34.6),
-    "pottokas":    ("animaliak", 92.8),
-    "sapo":        ("animaliak", 65.6),
-    "arroyo":      ("elikadura", 71.1),
+MODEL_URLS = {
+    "x4": "https://huggingface.co/imgdesignart/realesrgan-x4-onnx/resolve/main/onnx/model.onnx",
+    "x2": "https://huggingface.co/JoPmt/Real_Esrgan_x2_Onnx_Tflite_Tfjs/resolve/main/model.onnx",
 }
 
-# Guion: (inicio, fin, disposición, [planos]) — disposición: "3" franjas, "2" mitades, "1" plano único
-BANDS3 = [(0, ["cascada", "fuego", "lavandera"]), (4 * BEAT, ["puente", "hierro", "salamandra"])]
-A_END = 6 * BEAT                          # 4,0 s
-HALVES = [(A_END, ["caserio", "amasar"]), (A_END + 2 * BEAT, ["molino", "pan"])]
-B_END = A_END + 4 * BEAT                  # 6,67 s
-SINGLES = ["tunel", "pottokas", "sapo", "arroyo"]
-SINGLE_LEN = 2 * BEAT
-DURATION = B_END + len(SINGLES) * SINGLE_LEN   # 12,0 s
-LABEL_AT = DURATION - 1.6
-LABEL = "PARQUE NATURAL DE PAGOETA"
-CREDIT = "Imágenes: Iturraran Parketxea · Gipuzkoa Natura"
+# ------------------------------------------------------------------ planos del documental
+# nombre: (segundo de inicio en el original, centro del recorte en x, en y (0–1), balance de color R,G,B)
+SHOTS = {
+    "otono_aereo":    (65.0, 0.5, 0.5, None),
+    "amanita":        (832.0, 0.5, 0.45, None),
+    "petirrojo":      (861.0, 0.5, 0.45, None),
+    "rojo":           (985.0, 0.5, 0.5, None),
+    "pottoka_nieve":  (154.3, 0.47, 0.5, (0.95, 1.0, 1.05)),      # la nieve del original tira a rosa
+    "arbol_nieve":    (144.8, 0.5, 0.5, (0.95, 1.0, 1.05)),
+    "acebo":          (211.9, 0.5, 0.55, (0.95, 1.0, 1.05)),
+    "pottoka_argoma": (207.0, 0.52, 0.5, (0.96, 1.0, 1.04)),
+    "cascada":        (628.0, 0.5, 0.5, None),
+    "lavandera":      (503.2, 0.55, 0.5, None),
+    "salamandra":     (492.0, 0.5, 0.5, None),
+    "libelula":       (598.5, 0.42, 0.5, None),
+    "mariposa":       (600.9, 0.5, 0.5, None),
+    "hayedo_sol":     (612.0, 0.5, 0.5, None),
+    "valle":          (781.0, 0.42, 0.5, None),
+    "arboles_ocaso":  (520.5, 0.55, 0.5, None),
+}
+
+# ------------------------------------------------------------------ huecos
+GAP = 9
+BANDS = [(0, 0, W, 634), (0, 643, W, 634), (0, 1286, W, 634)]
+HALVES = [(0, 0, W, 956), (0, 964, W, 956)]
+FULL = (0, 0, W, H)
+
+# (plano, hueco, desde, hasta, entrada, modelo, acercamiento final)
+TILES = [
+    # OTOÑO
+    ("otono_aereo", BANDS[0], 0 * B, 6 * B, "right", "x2", 1.0),
+    ("amanita", BANDS[1], 1 * B, 4 * B, "left", "x2", 1.0),
+    ("petirrojo", BANDS[1], 4 * B, 6 * B, None, "x2", 1.0),
+    ("rojo", BANDS[2], 2 * B, 6 * B, "right", "x2", 1.0),
+    # INVIERNO
+    ("pottoka_nieve", FULL, 6 * B, 8 * B, None, "x4", 1.03),
+    ("arbol_nieve", HALVES[0], 8 * B, 10 * B, None, "x2", 1.0),
+    ("acebo", HALVES[1], 8 * B, 10 * B, None, "x2", 1.0),
+    ("pottoka_argoma", FULL, 10 * B, 12 * B, None, "x4", 1.03),
+    # PRIMAVERA
+    ("cascada", BANDS[0], 12 * B, 15 * B, "right", "x2", 1.0),
+    ("lavandera", BANDS[1], 12.5 * B, 15 * B, "left", "x2", 1.0),
+    ("salamandra", BANDS[2], 13 * B, 15 * B, "right", "x2", 1.0),
+    ("libelula", HALVES[0], 15 * B, 18 * B, None, "x2", 1.0),
+    ("mariposa", HALVES[1], 15 * B, 18 * B, None, "x2", 1.0),
+    # VERANO
+    ("hayedo_sol", FULL, 18 * B, 20 * B, None, "x4", 1.03),
+    ("valle", FULL, 20 * B, 22 * B, None, "x4", 1.03),
+    # CIERRE
+    ("arboles_ocaso", FULL, 22 * B, 26 * B, None, "x4", 1.08),
+]
+DURATION = 26 * B                                   # 17,33 s
+FLASH_AT = 6 * B                                    # destello blanco al entrar en el invierno
+SEASONS = [(0.9, 3.65, "OTOÑO", "Udazkena"), (4.35, 7.65, "INVIERNO", "Negua"),
+           (8.45, 11.65, "PRIMAVERA", "Udaberria"), (12.35, 14.45, "VERANO", "Uda")]
+TITLE_AT = 15.25
+TITLE, SUBTITLE = "Pagoeta", "PARQUE NATURAL · AIA, GIPUZKOA"
+CREDIT = "Imágenes: «Pagoeta. Los colores de la vida» · Diputación Foral de Gipuzkoa"
 OUT_NAME = "basqplan_collage_pagoeta"
 
 
-# ------------------------------------------------------------------ lectura de planos
+# ------------------------------------------------------------------ superresolución
+_sessions = {}
+
+
+def session(model):
+    if model not in _sessions:
+        import onnxruntime as ort
+        path = MODELS / f"realesrgan_{model}.onnx"
+        if not path.exists():
+            MODELS.mkdir(parents=True, exist_ok=True)
+            print(f"  descargando modelo {model}…", flush=True)
+            urllib.request.urlretrieve(MODEL_URLS[model], path)
+        so = ort.SessionOptions()
+        _sessions[model] = ort.InferenceSession(str(path), so, providers=["CPUExecutionProvider"])
+    return _sessions[model]
+
+
+def sr_x2(img):
+    s = session("x2")
+    x = img.astype(np.float32).transpose(2, 0, 1)[None] / 255
+    y = s.run(None, {s.get_inputs()[0].name: x})[0][0]
+    return (np.clip(y.transpose(1, 2, 0), 0, 1) * 255 + 0.5).astype(np.uint8)
+
+
+def sr_x4(img, T=64, P=8):
+    """El modelo ×4 trabaja en teselas fijas de 64×64: se solapan 8 px para que no se noten las juntas."""
+    s = session("x4")
+    name = s.get_inputs()[0].name
+    h, w, _ = img.shape
+    x = img.astype(np.float32) / 255
+    xp = np.pad(x, ((P, P + T), (P, P + T), (0, 0)), mode="reflect")
+    out = np.zeros((h * 4, w * 4, 3), np.float32)
+    S = T - 2 * P
+    for y0 in range(0, h, S):
+        for x0 in range(0, w, S):
+            r = s.run(None, {name: xp[y0:y0 + T, x0:x0 + T].transpose(2, 0, 1)[None]})[0][0].transpose(1, 2, 0)
+            hh, ww = min(S, h - y0), min(S, w - x0)
+            out[y0 * 4:(y0 + hh) * 4, x0 * 4:(x0 + ww) * 4] = r[P * 4:(P + hh) * 4, P * 4:(P + ww) * 4]
+    return (np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8)
+
+
+def crop_box(name, w, h):
+    """Recorte del original (en píxeles enteros) con la proporción del hueco, centrado donde indica SHOTS."""
+    _, cx, cy, _ = SHOTS[name]
+    a = w / h
+    cw = min(SW, SH * a)
+    ch = cw / a
+    x0 = min(max(cx * SW - cw / 2, 0), SW - cw)
+    y0 = min(max(cy * SH - ch / 2, 0), SH - ch)
+    return int(round(x0)), int(round(y0)), int(round(cw)), int(round(ch))
+
+
 class Clip:
-    """Lee un tramo del vídeo ya recortado y ampliado al tamaño (w, h) de su hueco."""
-    def __init__(self, name, w, h, length):
-        src, start = CLIPS[name]
-        n = round(length * FPS) + 2
-        vf = (f"hqdn3d=3:2:4:4,crop='min(iw,ih*{w}/{h})':'min(ih,iw*{h}/{w})',"
-              f"scale={w}:{h}:flags=lanczos,unsharp=5:5:0.7:5:5:0.0,fps={FPS}")
-        raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{start}", "-i", str(SRC / f"{src}.mp4"),
-                              "-frames:v", str(n), "-vf", vf, "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
-                             capture_output=True, check=True).stdout
-        self.frames = np.frombuffer(raw, np.uint8).reshape(-1, h, w, 3)
+    """Fotogramas de un plano, recortados, ampliados con Real-ESRGAN y estabilizados, al tamaño del hueco."""
+    def __init__(self, name, rect, length, model):
+        start, _, _, wb = SHOTS[name]
+        _, _, w, h = rect
+        n = int(np.ceil(length * SRC_FPS)) + 2
+        x0, y0, cw, ch = crop_box(name, w, h)
+        key = hashlib.md5(f"{name}{start}{n}{model}{w}x{h}{x0},{y0},{cw},{ch},v2".encode()).hexdigest()[:12]
+        self.dir = CACHE / f"{name}_{model}_{key}"
+        self.n, self.w, self.h = n, w, h
+        if not (self.dir / "done").exists():
+            self.dir.mkdir(parents=True, exist_ok=True)
+            raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{start}", "-i", str(SRC), "-frames:v", str(n),
+                                  "-vf", f"crop={cw}:{ch}:{x0}:{y0}", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+                                 capture_output=True, check=True).stdout
+            frames = np.frombuffer(raw, np.uint8).reshape(-1, ch, cw, 3)
+            prev, t0 = None, time.time()
+            for i, f in enumerate(frames):
+                up = sr_x4(f) if model == "x4" else sr_x2(f)
+                im = np.asarray(Image.fromarray(up).resize((w, h), Image.LANCZOS), np.float32)
+                if wb:
+                    im = im * np.array(wb, np.float32)
+                if prev is not None:                                   # menos parpadeo donde no hay movimiento
+                    d = np.abs(im - prev).mean(-1, keepdims=True)
+                    k = 0.45 * np.clip(1 - d / 14, 0, 1)
+                    im = im * (1 - k) + prev * k
+                prev = im
+                Image.fromarray(np.clip(im, 0, 255).astype(np.uint8)).save(self.dir / f"{i:04d}.jpg", quality=95)
+                if i % 10 == 0:
+                    print(f"    {name} ({model}) {i + 1}/{len(frames)}  {time.time() - t0:.0f} s", flush=True)
+            (self.dir / "done").write_text("ok")
+        self.count = len(list(self.dir.glob("*.jpg")))
+        self._last = (None, None)
 
     def at(self, t):
-        return self.frames[min(int(t * FPS), len(self.frames) - 1)]
+        i = min(int(t * SRC_FPS), self.count - 1)
+        if self._last[0] != i:
+            self._last = (i, np.asarray(Image.open(self.dir / f"{i:04d}.jpg").convert("RGB")))
+        return self._last[1]
+
+
+# ------------------------------------------------------------------ acabado
+def smooth(x):
+    x = min(max(x, 0.0), 1.0)
+    return x * x * (3 - 2 * x)
 
 
 def ease_out(x):
@@ -80,24 +206,24 @@ def ease_out(x):
     return 1 - (1 - x) ** 3
 
 
-# ------------------------------------------------------------------ acabado (como en build_reel.py)
 _yy, _xx = np.mgrid[0:H, 0:W].astype(np.float32)
 _r2 = ((_xx - W / 2) / (W / 2)) ** 2 * 0.8 + ((_yy - H / 2) / (H / 2)) ** 2 * 0.6
 VIGNETTE = (1 - 0.18 * np.clip(_r2, 0, 1.5))[..., None]
+LOWER = np.clip((_yy - 1250) / 670, 0, 1)[..., None] ** 1.5          # degradado para los rótulos de abajo
 _rng = np.random.default_rng(7)
 
 
-def grade(a):
+def grade(a, shade):
     a = a.astype(np.float32) / 255
     lum = (a * [0.2126, 0.7152, 0.0722]).sum(-1, keepdims=True)
-    a = a - 0.10 * (a - a ** 2) * (2 * a - 1)
-    a = 0.5 + (a - 0.5) * 1.05
-    a = a + np.array([-0.010, 0.004, 0.014]) * (1 - lum) ** 2
-    a = a + np.array([0.020, 0.008, -0.014]) * lum ** 2
-    g = (a * [0.2126, 0.7152, 0.0722]).sum(-1, keepdims=True)
-    a = g + (a - g) * 0.96
-    a = a * VIGNETTE + 0.012
-    a = a + _rng.normal(0, 0.016, (H // 2, W // 2, 1)).repeat(2, 0).repeat(2, 1)   # grano: disimula la ampliación
+    a = a - 0.08 * (a - a ** 2) * (2 * a - 1)
+    a = 0.5 + (a - 0.5) * 1.04
+    a = a + np.array([-0.008, 0.003, 0.012]) * (1 - lum) ** 2
+    a = a + np.array([0.016, 0.006, -0.012]) * lum ** 2
+    a = a * VIGNETTE + 0.01
+    if shade > 0:
+        a = a * (1 - 0.62 * shade * LOWER) + np.array(NAVY) / 255 * 0.62 * shade * LOWER
+    a = a + _rng.normal(0, 0.011, (H // 2, W // 2, 1)).repeat(2, 0).repeat(2, 1)
     return (np.clip(a, 0, 1) * 255).astype(np.uint8)
 
 
@@ -105,82 +231,92 @@ def font(name, size):
     return ImageFont.truetype(str(FONTS / name), size)
 
 
-F_LABEL = font("SpaceGrotesk_500Medium.ttf", 40)
-F_CRED = font("SpaceGrotesk_400Regular.ttf", 22)
+F_SEASON = font("Fraunces_400Regular_Italic.ttf", 92)
+F_SMALL = font("SpaceGrotesk_500Medium.ttf", 32)
+F_TITLE = font("Fraunces_400Regular_Italic.ttf", 150)
+F_SUB = font("SpaceGrotesk_500Medium.ttf", 36)
+F_CRED = font("SpaceGrotesk_400Regular.ttf", 21)
+
+
+def spaced(d, xy, text, fnt, fill, track=6):
+    """Texto centrado con espaciado entre letras (versalitas de la marca)."""
+    widths = [d.textlength(c, font=fnt) for c in text]
+    total = sum(widths) + track * (len(text) - 1)
+    x = xy[0] - total / 2
+    for c, w_ in zip(text, widths):
+        d.text((x, xy[1]), c, font=fnt, fill=fill, anchor="ls")
+        x += w_ + track
+
+
+def label_alpha(t, t0, t1):
+    return min(ease_out((t - t0) / 0.45), 1 - smooth((t - (t1 - 0.35)) / 0.35)) if t0 <= t <= t1 else 0.0
 
 
 # ------------------------------------------------------------------ montaje
-def build():
-    bh3 = (H - 2 * GAP) // 3
-    bands = [[Clip(n, W, bh3, (BANDS3[1][0] if k == 0 else A_END) - s + 0.1) for n in names]
-             for k, (s, names) in enumerate(BANDS3)]
-    bh2 = (H - GAP) // 2
-    halves = [[Clip(n, W, bh2, 2 * BEAT + 0.1) for n in names] for s, names in HALVES]
-    sh = round(W * 3 / 4)                                     # 4:3 a todo el ancho: 1080×810
-    singles = [(Clip(n, W, sh, SINGLE_LEN + 0.1), Clip(n, W // 4, H // 4, SINGLE_LEN + 0.1)) for n in SINGLES]
+def main():
+    OUT.mkdir(exist_ok=True)
+    print("Ampliando planos con Real-ESRGAN (la primera vez tarda)…", flush=True)
+    clips = []
+    for name, rect, t0, t1, enter, model, push in TILES:
+        clips.append(Clip(name, rect, t1 - t0 + 0.1, model))
 
     def frame(t):
         img = np.empty((H, W, 3), np.uint8)
         img[:] = NAVY
-        if t < A_END:
-            k = 0 if t < BANDS3[1][0] else 1
-            s0 = BANDS3[k][0]
-            for i, clip in enumerate(bands[k]):
-                y = i * (bh3 + GAP)
-                if k == 0:                                        # entrada: una franja por tiempo
-                    e = ease_out((t - i * BEAT) / (0.6 * BEAT))
-                    if e <= 0:
-                        continue
-                    dx = round((1 - e) * W * (1 if i % 2 == 0 else -1))
-                else:
-                    dx = 0
-                f = clip.at(t - s0 if k else max(t - i * BEAT, 0))
-                if dx >= 0:
-                    img[y:y + bh3, dx:] = f[:, :W - dx]
-                else:
-                    img[y:y + bh3, :W + dx] = f[:, -dx:]
-        elif t < B_END:
-            k = 0 if t < HALVES[1][0] else 1
-            for i, clip in enumerate(halves[k]):
-                y = i * (bh2 + GAP)
-                img[y:y + bh2] = clip.at(t - HALVES[k][0])
-        else:
-            k = min(int((t - B_END) / SINGLE_LEN), len(SINGLES) - 1)
-            lt = t - B_END - k * SINGLE_LEN
-            main, small = singles[k]
-            bg = Image.fromarray(small.at(lt)).resize((W, H), Image.BILINEAR).filter(ImageFilter.GaussianBlur(18))
-            bg = (np.asarray(bg, np.float32) * 0.55 + np.array(NAVY, np.float32) * 0.45).astype(np.uint8)
-            img[:] = bg
-            y = (H - sh) // 2 - 60
-            img[y:y + sh] = main.at(lt)
-        out = Image.fromarray(grade(img))
+        for (name, (x, y, w, h), t0, t1, enter, model, push), clip in zip(TILES, clips):
+            if not (t0 <= t < t1):
+                continue
+            f = clip.at(t - t0)
+            if push > 1.0:                                     # acercamiento lento y continuo
+                z = 1 + (push - 1) * smooth((t - t0) / (t1 - t0))
+                cw, ch = w / z, h / z
+                f = np.asarray(Image.fromarray(f).resize((w, h), Image.BICUBIC,
+                                                         box=((w - cw) / 2, (h - ch) / 2, (w + cw) / 2, (h + ch) / 2)))
+            dx = 0
+            if enter:
+                e = ease_out((t - t0) / (0.55 * B))
+                dx = round((1 - e) * W * (1 if enter == "right" else -1))
+            if dx >= 0:
+                img[y:y + h, x + dx:x + w] = f[:, :w - dx]
+            else:
+                img[y:y + h, x:x + w + dx] = f[:, -dx:]
+        # rótulos
+        sa = max([label_alpha(t, a, b) for a, b, _, _ in SEASONS] + [0.0])
+        ta = ease_out((t - TITLE_AT) / 0.7) if t >= TITLE_AT else 0.0
+        out = Image.fromarray(grade(img, max(sa, ta)))
         d = ImageDraw.Draw(out, "RGBA")
-        if t >= LABEL_AT:
-            a = ease_out((t - LABEL_AT) / 0.6)
-            y = (H - sh) // 2 - 60 + sh + 120 + 20 * (1 - a)
-            d.line((W / 2 - 50 * a, y - 46, W / 2 + 50 * a, y - 46), fill=GOLD + (int(255 * a),), width=3)
-            d.text((W / 2, y), LABEL, font=F_LABEL, fill=CREAM + (int(255 * a),), anchor="ms")
-        d.text((W / 2, H - 36), CREDIT, font=F_CRED, fill=(255, 255, 255, 130), anchor="ms")
+        k = t - FLASH_AT                                        # destello blanco: la nieve
+        if -0.1 <= k <= 0.35:
+            fa = smooth((k + 0.1) / 0.1) if k < 0 else 1 - smooth(k / 0.35)
+            d.rectangle((0, 0, W, H), fill=(255, 255, 255, int(230 * fa)))
+        for a, b, small, big in SEASONS:
+            al = label_alpha(t, a, b)
+            if al > 0:
+                rise = 18 * (1 - ease_out((t - a) / 0.45))
+                spaced(d, (W / 2, 1626 + rise), small, F_SMALL, GOLD + (int(255 * al),))
+                d.text((W / 2, 1738 + rise), big, font=F_SEASON, fill=CREAM + (int(255 * al),), anchor="ms")
+        if ta > 0:
+            y = 1660 + 30 * (1 - ta)
+            d.text((W / 2, y), TITLE, font=F_TITLE, fill=CREAM + (int(255 * ta),), anchor="ms")
+            a2 = ease_out((t - TITLE_AT - 0.3) / 0.6)
+            d.line((W / 2 - 60 * a2, y + 46, W / 2 + 60 * a2, y + 46), fill=GOLD + (int(255 * a2),), width=3)
+            if a2 > 0:
+                spaced(d, (W / 2, y + 112), SUBTITLE, F_SUB, GOLD + (int(255 * a2),), track=3)
+        d.text((W / 2, H - 30), CREDIT, font=F_CRED, fill=(255, 255, 255, 120), anchor="ms")
         return out
 
-    return frame
-
-
-def main():
-    OUT.mkdir(exist_ok=True)
-    print("Preparando planos…", flush=True)
-    frame = build()
     dest = OUT / f"{OUT_NAME}.mp4"
     enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
-                            "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "slow", "-crf", "17",
+                            "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "slow", "-crf", "16",
                             "-pix_fmt", "yuv420p", "-profile:v", "high", "-movflags", "+faststart", str(dest)],
                            stdin=subprocess.PIPE)
-    for k in range(round(DURATION * FPS)):
-        enc.stdin.write(np.asarray(frame(k / FPS), dtype=np.uint8).tobytes())
+    print("Montando…", flush=True)
+    for i in range(round(DURATION * FPS)):
+        enc.stdin.write(np.asarray(frame(i / FPS), dtype=np.uint8).tobytes())
     enc.stdin.close()
     enc.wait()
     print(dest.relative_to(ROOT))
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

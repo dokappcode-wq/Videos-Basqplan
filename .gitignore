@@ -5,3 +5,5 @@ audio/mix*.wav
 output/_video.mp4
 *.mp3
 reel/tiles_cache/
+reel/sr_cache/
+reel/sr_models/

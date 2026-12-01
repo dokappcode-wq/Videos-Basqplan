@@ -159,16 +159,22 @@ Al final aparecen un pin dorado y el rótulo «*Pagoeta* · PARQUE NATURAL · AI
 
 ## Collage de Pagoeta
 
-[`output/basqplan_collage_pagoeta.mp4`](output/basqplan_collage_pagoeta.mp4): clip vertical de 12 s, sin sonido, con vídeos oficiales de Iturraran Parketxea (Gipuzkoa Natura), en `pagoeta_src/`.
-Puede ir justo después del zoom a Pagoeta.
+[`output/basqplan_collage_pagoeta.mp4`](output/basqplan_collage_pagoeta.mp4): clip vertical de 17,3 s, sin sonido, contado por estaciones.
+Puede ir justo después del zoom a Pagoeta. Las imágenes son del documental «Pagoeta. Los colores de la vida» (Diputación Foral de Gipuzkoa), en `pagoeta_src/colores_de_la_vida.mp4`.
 
-| Tiempo | Formato | Planos |
+| Tiempo | Estación | Formato y planos |
 |---|---|---|
-| 0 – 4 s | 3 franjas que entran una por tiempo; en 2,67 s cambian las tres | cascada, fuego de la ferrería, lavandera cascadeña → puente de madera, hierro al rojo, salamandra |
-| 4 – 6,67 s | 2 mitades | caserío Iturraran + manos amasando → molino de Agorregi + panes |
-| 6,67 – 12 s | un plano a todo el ancho sobre su copia desenfocada | túnel de agua de Agorregi, pottokas, sapo, arroyo + «PARQUE NATURAL DE PAGOETA» |
+| 0 – 4 s | Otoño · *Udazkena* | 3 franjas que entran a ritmo: bosque desde el aire, amanita → petirrojo, hojas rojas |
+| 4 – 8 s | Invierno · *Negua* | destello blanco → pottokas en la nieve (pantalla completa) · árbol nevado + acebo · pottoka entre la argoma |
+| 8 – 12 s | Primavera · *Udaberria* | 3 franjas: cascada, lavandera cascadeña, salamandra · libélula + mariposa |
+| 12 – 14,7 s | Verano · *Uda* | hayedo a contraluz · valle con sol (pantalla completa) |
+| 14,7 – 17,3 s | Cierre | árboles al atardecer con acercamiento lento + «*Pagoeta* · PARQUE NATURAL · AIA, GIPUZKOA» |
 
-- Solo se usan planos de naturaleza, patrimonio y manos: **sin caras de niños** (los vídeos son de visitas escolares) y sin los rótulos de los originales.
-- Los originales disponibles son de **480×360**. Por eso no hay planos a pantalla completa en vertical, y cada hueco amplía el vídeo ×2,25 como mucho, con limpieza de ruido, enfoque y grano.
-  Con los vídeos en 1080p (o los originales de cámara de Iturraran), basta con sustituir los archivos de `pagoeta_src/` y volver a generar; si cambian los tiempos, ajusta `CLIPS`.
-- **Para generarlo:** `python3 reel/scripts/collage_pagoeta.py`. Los planos y sus segundos están en `CLIPS`, y el orden en `BANDS3`, `HALVES` y `SINGLES`.
+- **Calidad:** el documental solo está disponible a 480×360. Cada plano se recorta a su hueco y se amplía con **Real-ESRGAN**, una red neuronal de superresolución:
+  ×4 en los planos a pantalla completa y ×2 en franjas y mitades. Después se reduce el parpadeo entre fotogramas y se añade grano fino.
+  Con una copia de más resolución basta con sustituir el archivo y borrar `sr_cache/`.
+- **Para generarlo:** `pip install onnxruntime` y `python3 reel/scripts/collage_pagoeta.py`. La primera vez descarga los modelos a `sr_models/`
+  y tarda alrededor de una hora (ampliar con ×4 en CPU cuesta unos 15 s por fotograma). El resultado de cada plano se guarda en `sr_cache/`, así que
+  cambiar textos, orden o tiempos y volver a generar tarda un par de minutos. Ninguna de las dos carpetas se sube al repositorio.
+- **Para cambiar planos:** `SHOTS` (segundo de inicio en el documental y encuadre) y `TILES` (hueco, momento y modelo de cada plano), al principio del script.
+- Los otros vídeos de `pagoeta_src/` (visitas de Iturraran) ya no se usan: tienen caras de niños y rótulos, y su imagen es peor.
