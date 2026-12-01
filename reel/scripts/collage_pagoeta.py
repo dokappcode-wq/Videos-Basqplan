@@ -3,7 +3,7 @@
 Vende las tres experiencias (apicultura, taller de pan y ferrería y molino de Agorregi) además del sitio:
   0 – 4 s       EL SITIO      3 franjas que entran a ritmo: bosque desde el aire, hayedo a contraluz, cascada
   4 – 6,7 s     APICULTURA    apicultores junto a la colmena · abeja + panal
-  6,7 – 10 s    PAN           manos amasando + grano en el molino · panes formados · panes en la mesa
+  6,7 – 10 s    PAN           manos amasando (4K) · hogazas artesanas (4K)
   10 – 14 s     OFICIOS       herrero en la forja + reja y agua · túnel, hierro al rojo, fuego · molino en el bosque
   14 – 17,3 s   CIERRE        caserío Iturraran + logotipo + «Iturraran · APICULTURA · PAN · OFICIOS»
 Sin sonido. Ver pagoeta_completo.py para unirlo al zoom de entrada.
@@ -61,7 +61,10 @@ SHOTS = {
     "apicultores":  ("erleak", 32.5, "foto", 0.5, 0.5),       # caras tapadas por el velo
     "abeja":        ("erleak", 23.25, "foto", 0.55, 0.5),
     "panal":        ("erleak", 69.6, "foto", 0.4, 0.4),      # se limpia con panal_limpio()
-    # pan
+    # pan (vídeos 4K verticales de Pexels, licencia Pexels: uso comercial libre)
+    "amasar_hd":    ("pexels/pan_5952083.mp4", 12.0, "hd", 0.5, 0.5),
+    "panes_hd":     ("pexels/pan_5757795.mp4", 1.0, "hd", 0.5, 0.5),
+    # pan (material anterior de Iturraran, ya no se usa)
     "amasar":       ("elikadura", 43.9, "video", 0.45, 0.5),
     "grano":        ("agorregi", 32.4, "video", 0.35, 0.5),
     "panes":        ("elikadura", 48.5, "foto", 0.5, 0.5),
@@ -97,10 +100,8 @@ TILES = [
     ("abeja", HALVES[0], 8 * B, 10 * B, None, (1.0, 1.06)),
     ("panal", HALVES[1], 8 * B, 10 * B, None, (1.06, 1.0)),
     # PAN
-    ("amasar", HALVES[0], 10 * B, 12 * B, None, (1, 1)),
-    ("grano", HALVES[1], 10 * B, 12 * B, None, (1, 1)),
-    ("panes", FULL, 12 * B, 14 * B, None, (1.0, 1.08)),
-    ("mesa_pan", FULL, 14 * B, 15 * B, None, (1.04, 1.08)),
+    ("amasar_hd", FULL, 10 * B, 12.5 * B, None, (1, 1)),
+    ("panes_hd", FULL, 12.5 * B, 15 * B, None, (1, 1)),
     # OFICIOS
     ("herrero", HALVES[0], 15 * B, 17 * B, None, (1, 1)),
     ("reja_agua", HALVES[1], 15 * B, 17 * B, None, (1, 1)),
@@ -227,6 +228,23 @@ class VideoClip:
         return self._last[1]
 
 
+class HDClip:
+    """Vídeo ya en alta resolución (p. ej. 4K de Pexels): se recorta y reduce a su hueco, sin superresolución."""
+    def __init__(self, name, rect, length):
+        path, start, _, cx, cy = SHOTS[name]
+        _, _, w, h = rect
+        vf = (f"scale={w}:{h}:force_original_aspect_ratio=increase:flags=lanczos,"
+              f"crop={w}:{h}:(iw-{w})*{cx}:(ih-{h})*{cy},fps={FPS}")
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{start}", "-i", str(ROOT / "reel" / path),
+                              "-t", f"{length + 0.2}", "-vf", vf, "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+                             capture_output=True, check=True).stdout
+        self.frames = np.frombuffer(raw, np.uint8).reshape(-1, h, w, 3)
+        print(f"    {name} (HD) {len(self.frames)} fotogramas", flush=True)
+
+    def at(self, t, z=1.0):
+        return self.frames[min(int(t * FPS), len(self.frames) - 1)]
+
+
 def panal_limpio():
     """La foto del panal nunca sale limpia: «Sentitu» se desvanece mientras entra «eta zaindu ditzagun», en la
     misma zona. Se toma la forma exacta de cada texto (del fotograma en que se ve fuerte) y cada píxel se coge
@@ -336,8 +354,8 @@ def label_alpha(t, t0, t1):
 def main():
     OUT.mkdir(exist_ok=True)
     print("Preparando planos (la primera vez se amplían con Real-ESRGAN y tarda)…", flush=True)
-    clips = [(StillClip if SHOTS[n][2] == "foto" else VideoClip)(n, rect, t1 - t0 + 0.1)
-             for n, rect, t0, t1, _, _ in TILES]
+    kinds = {"foto": StillClip, "hd": HDClip, "video": VideoClip}
+    clips = [kinds[SHOTS[n][2]](n, rect, t1 - t0 + 0.1) for n, rect, t0, t1, _, _ in TILES]
 
     def frame(t):
         img = np.empty((H, W, 3), np.uint8)
