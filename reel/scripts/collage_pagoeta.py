@@ -97,8 +97,9 @@ FULL = (0, 0, W, H)
 
 # (plano, hueco, desde, hasta, entrada, acercamiento (inicio, fin))
 TILES = [
-    # EL SITIO: arroyo del bosque (vídeo vertical de Pexels) con acercamiento lento
-    ("bosque_hd", FULL, 0 * B, 4 * B, None, (1.0, 1.06)),
+    # EL SITIO: bosque (provisional: documental, hasta tener vídeos de bosque en HD)
+    ("otono_aereo", HALVES[0], 0 * B, 4 * B, None, (1, 1)),
+    ("hayedo_sol", HALVES[1], 0 * B, 4 * B, None, (1, 1)),
     # APICULTURA
     ("apicultor_hd", FULL, 4 * B, 6 * B, None, (1, 1)),
     ("abejas_hd", FULL, 6 * B, 8 * B, None, (1, 1)),
@@ -108,7 +109,7 @@ TILES = [
     # OFICIOS
     ("fragua_hd", FULL, 13 * B, 15 * B, None, (1, 1)),
     ("martinete_hd", FULL, 15 * B, 17 * B, None, (1, 1)),
-    ("molino", FULL, 17 * B, 19 * B, None, (1.0, 1.07)),
+    ("bosque_hd", FULL, 17 * B, 19 * B, None, (1.0, 1.06)),      # el arroyo, donde estaba el molino
     # CIERRE
     ("caserio", FULL, 19 * B, 24 * B, None, (1.12, 1.0)),
 ]
