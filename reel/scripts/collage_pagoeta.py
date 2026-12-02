@@ -84,6 +84,7 @@ SHOTS = {
     "fuego":        ("agorregi", 24.85, "video", 0.5, 0.5),
     "molino":       ("elikadura", 66.0, "foto", 0.3, 0.6),
     # cierre
+    "molino_final": ("fotos/molino_arroyo.png", 0, "local", 0.5, 0.5),   # foto aportada; se amplía ×4
     "caserio":      ("elikadura", 8.0, "foto", 0.6, 0.45),     # encuadre que deja fuera al grupo de visitantes
 }
 
@@ -113,7 +114,7 @@ TILES = [
     ("martinete_hd", FULL, 17 * B, 19 * B, None, (1, 1)),
     ("bosque_hd", FULL, 19 * B, 21 * B, None, (1.0, 1.06)),      # el arroyo, donde estaba el molino
     # CIERRE
-    ("caserio", FULL, 21 * B, 26 * B, None, (1.12, 1.0)),
+    ("molino_final", FULL, 21 * B, 26 * B, None, (1.12, 1.0)),
 ]
 DURATION = 26 * B                                   # 17,3 s
 LABELS = [(0.9, 3.65, "PARQUE NATURAL", "Pagoeta"), (4.3, 6.45, "APICULTURA", "Erleen sekretuak"),
@@ -235,6 +236,24 @@ class VideoClip:
         cw, ch = w / z, h / z
         return np.asarray(Image.fromarray(f).resize((w, h), Image.BICUBIC,
                                                     box=((w - cw) / 2, (h - ch) / 2, (w + cw) / 2, (h + ch) / 2)))
+
+
+class LocalStill:
+    """Foto local (reel/...): se amplía una vez ×4 con Real-ESRGAN y se anima con un acercamiento lento."""
+    def __init__(self, name, rect, length):
+        path, _, _, cx, cy = SHOTS[name]
+        out = CACHE / f"{name}_local_x4.png"
+        if not out.exists():
+            CACHE.mkdir(parents=True, exist_ok=True)
+            f = np.asarray(Image.open(ROOT / "reel" / path).convert("RGB"))
+            Image.fromarray(sr_x4(np.ascontiguousarray(f))).save(out)
+        self.img = Image.open(out).convert("RGB")
+        self.size, self.c = rect[2:], (cx, cy)
+
+    def at(self, t, z=1.0):
+        w, h = self.size
+        return np.asarray(self.img.resize((w, h), Image.LANCZOS,
+                                          box=fit_box(self.img.width, self.img.height, w, h, *self.c, z)))
 
 
 class HDClip:
@@ -369,7 +388,7 @@ def label_alpha(t, t0, t1):
 def main():
     OUT.mkdir(exist_ok=True)
     print("Preparando planos (la primera vez se amplían con Real-ESRGAN y tarda)…", flush=True)
-    kinds = {"foto": StillClip, "hd": HDClip, "video": VideoClip, "video4": VideoClip}
+    kinds = {"foto": StillClip, "hd": HDClip, "video": VideoClip, "video4": VideoClip, "local": LocalStill}
     clips = [kinds[SHOTS[n][2]](n, rect, t1 - t0 + 0.1) for n, rect, t0, t1, _, _ in TILES]
 
     def frame(t):
