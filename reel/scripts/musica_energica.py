@@ -5,11 +5,12 @@
   4,6 s        «rompe» cuando entra el collage: bombo a negras, palmas, charles, guitarra, cuerdas y trikitixa
   18,6 s       último plano: golpe final y la música se deja sonar hasta el final
 
-Uso:  python3 reel/scripts/musica_energica.py
+Uso:  python3 reel/scripts/musica_energica.py          (folk con trikitixa)
+      python3 reel/scripts/musica_energica.py epica    (épica cinematográfica → musica_epica.wav)
       → reel/audio/musica_energica.wav y reel/output/basqplan_pagoeta_completo_musica.mp4
 Requiere: pretty_midi, fluidsynth y FluidR3_GM (apt-get install fluidsynth fluid-soundfont-gm).
 """
-import subprocess
+import subprocess, sys
 from pathlib import Path
 import pretty_midi as pm
 
@@ -33,7 +34,71 @@ def note(inst, p, s, d, v):
         inst.notes.append(pm.Note(velocity=int(max(1, min(127, v))), pitch=p, start=s, end=s + d))
 
 
+STYLE = sys.argv[1] if len(sys.argv) > 1 else "folk"     # "folk" (trikitixa) o "epica" (cinematográfica)
+
+
+def compose_epica():
+    """Épica cinematográfica: cuerdas en semicorcheas, tambores de tráiler, metales, piano y pulso de sintetizador."""
+    m = pm.PrettyMIDI(initial_tempo=90)
+    I = lambda prog, name, drum=False: pm.Instrument(program=prog, name=name, is_drum=drum)
+    strg, low, brass, piano, synth, drums, rev = I(48, "strings"), I(43, "contrabass"), I(61, "brass"), \
+        I(0, "piano"), I(38, "synth bass"), I(0, "drums", True), I(119, "reverse")
+    chords = {"Dm": (38, [62, 65, 69]), "Bb": (34, [62, 65, 70]), "F": (41, [60, 65, 69]), "C": (36, [60, 64, 67])}
+    prog = ["Dm", "Bb", "F", "C"]
+    # subida durante el zoom: ostinato de cuerdas que crece + tambores que se aceleran
+    t0 = DROP - 6 * B
+    n = int(6 * B / (B / 4))
+    for i in range(n):
+        t, k = t0 + i * B / 4, i / n
+        note(strg, [62, 65, 69, 65][i % 4], t, B / 4 * 0.9, 45 + 70 * k)
+        if i % (4 if k < 0.6 else 2) == 0:
+            note(drums, 41 if i % 8 else 43, t, 0.15, 60 + 60 * k)
+    for i in range(8):
+        note(drums, 38, DROP - B + i * B / 8, 0.05, 70 + i * 7)
+    note(rev, 60, DROP - 2.0, 2.0, 100)
+    note(low, 38, t0, 6 * B, 70)
+    bar, t = 0, DROP
+    while t < END_HIT - 0.01:
+        root, ch = chords[prog[bar % 4]]
+        for i in range(16):                                   # cuerdas en semicorcheas
+            tt = t + i * B / 4
+            if tt >= END_HIT - 0.01:
+                break
+            note(strg, (ch + [ch[1]])[i % 4] + (12 if i >= 8 and bar % 2 else 0), tt, B / 4 * 0.85, 100)
+            note(synth, root + (12 if i % 2 else 0), tt, B / 4 * 0.8, 95)
+        for b in range(4):
+            tb = t + b * B
+            if tb >= END_HIT - 0.01:
+                break
+            note(drums, 36, tb, 0.15, 120)                    # bombo
+            note(drums, 41 if b % 2 == 0 else 45, tb, 0.2, 110)   # timbales graves tipo tráiler
+            if b in (1, 3):
+                note(drums, 38, tb, 0.1, 115)                 # caja
+                note(drums, 39, tb, 0.1, 100)
+            note(drums, 42, tb + B / 2, 0.05, 70)
+        note(low, root, t, 4 * B, 110)
+        for p in ch:                                          # metales y piano en el primer tiempo
+            note(brass, p - 12, t, 1.5 * B, 105)
+            note(piano, p + 12, t, 2 * B, 90)
+        if bar % 2 == 0:
+            note(drums, 49, t, 1.0, 115)
+        bar += 1
+        t += 4 * B
+    note(drums, 57, DROP, 1.5, 127)
+    for p in (38, 50, 62, 65, 69, 74):                        # golpe final
+        note(strg, p, END_HIT, TOTAL - END_HIT, 105)
+        note(brass, p, END_HIT, 1.8, 115)
+    note(low, 26, END_HIT, 3, 127)
+    for d in (36, 43, 49, 57):
+        note(drums, d, END_HIT, 2.0, 127)
+    m.instruments += [strg, low, brass, piano, synth, drums, rev]
+    return m
+
+
 def main():
+    if STYLE == "epica":
+        render(compose_epica(), "musica_epica")
+        return
     m = pm.PrettyMIDI(initial_tempo=90)
     I = lambda prog, name, drum=False: pm.Instrument(program=prog, name=name, is_drum=drum)
     bass, gtr, strings, trik, drums, rev = I(33, "bass"), I(25, "guitar"), I(48, "strings"), I(21, "trikitixa"), \
@@ -90,8 +155,12 @@ def main():
     note(drums, 49, END_HIT, 2.0, 127)
     note(drums, 57, END_HIT, 2.0, 110)
     m.instruments += [bass, gtr, strings, trik, drums, rev]
+    render(m, "musica_energica")
+
+
+def render(m, name):
     AUDIO.mkdir(exist_ok=True)
-    mid, raw, wav = AUDIO / "musica_energica.mid", AUDIO / "_raw.wav", AUDIO / "musica_energica.wav"
+    mid, raw, wav = AUDIO / f"{name}.mid", AUDIO / "_raw.wav", AUDIO / f"{name}.wav"
     m.write(str(mid))
     subprocess.run(["fluidsynth", "-ni", "-g", "0.9", "-r", "48000", "-F", str(raw), SF2, str(mid)],
                    check=True, capture_output=True)
@@ -104,7 +173,8 @@ def main():
                     chain + f",volume={gain:.2f}dB,afade=t=out:st={TOTAL - 1.8}:d=1.8",
                     "-ar", "48000", str(wav)], check=True)
     raw.unlink()
-    dest = OUT / "basqplan_pagoeta_completo_musica.mp4"
+    dest = OUT / ("basqplan_pagoeta_completo_musica.mp4" if name == "musica_energica"
+                  else f"basqplan_pagoeta_completo_{name}.mp4")
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(VIDEO), "-i", str(wav), "-map", "0:v", "-map", "1:a",
                     "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-shortest", "-movflags", "+faststart",
                     str(dest)], check=True)
