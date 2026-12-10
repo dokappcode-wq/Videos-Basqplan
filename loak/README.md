@@ -1,8 +1,8 @@
 # Loak — «¿Cuándo fue la última vez que descansaste bien?»
 
 Vídeo vertical para Reels/TikTok (1080 × 1920, 24 fps, 15 s). **Un solo plano, cámara fija**, visto desde arriba
-entre las ramas: un perro duerme en el centro del césped, se despierta, se levanta y se va; donde dormía queda
-la hierba aplastada y ahí aparece la respuesta.
+entre las ramas: un perro duerme en el centro del césped, se despierta, se levanta y se va. La fecha
+**«15 de diciembre» está escrita en el suelo debajo del perro**: no aparece, se descubre cuando el perro se va.
 
 | Archivo | Para qué |
 |---|---|
@@ -14,10 +14,14 @@ la hierba aplastada y ahí aparece la respuesta.
 
 | Tiempo | Imagen | Texto |
 |---|---|---|
-| 0 – 5 s | El perro duerme en el centro; hojas desenfocadas alrededor | «¿Cuándo fue la última vez / que descansaste bien?» aparece (0,5 s) y desaparece (4,1 – 4,9 s) |
-| 5 – 11 s | Se despierta, se levanta y sale por arriba | — |
-| 11 – 15 s | Queda la hierba aplastada donde dormía | En ese hueco: «1 semana» (11,8 s) y los puntos «...» uno a uno |
+| 0 – 5 s | El perro duerme en el centro; hojas desenfocadas alrededor | «¿Cuándo fue la última vez / que descansaste bien?» aparece (0,5 s) y desaparece (4,1 – 4,9 s). «15 de diciembre» ya está en el suelo, tapado por el perro |
+| 5 – 11 s | Se despierta, se levanta y sale por arriba | La fecha se va descubriendo según se aparta el perro |
+| 11 – 15 s | Queda la hierba aplastada donde dormía | «15 / de / diciembre» a la vista en la hierba aplastada |
 | 14,4 – 15 s | Fundido a negro | |
+
+El perro se recorta en cada fotograma (lo que difiere del césped vacío del final y tiene color de pelo) y se
+pinta por encima del texto. La fecha está colocada, inclinada y dimensionada para quedar entera bajo el perro
+mientras duerme.
 
 ## De dónde sale la imagen
 
@@ -30,8 +34,9 @@ escala el plano a 1080 × 1920, baja un poco la saturación y le pone un grano s
 
 ## Cambiar textos o tiempos
 
-Al principio de [`scripts/build_loak.py`](scripts/build_loak.py): `QUESTION`, `ANSWER`, su posición vertical
-(`Q_Y`, `A_Y`) y sus tiempos (`Q_IN`, `Q_OUT`, `A_IN`).
+Al principio de [`scripts/build_loak.py`](scripts/build_loak.py): la pregunta (`QUESTION`, `Q_Y`, `Q_IN`, `Q_OUT`) y
+la fecha del suelo (`ANSWER`: líneas y tamaños; `A_CENTER`, `A_ANGLE`). Si cambias la fecha, comprueba con
+`python3 loak/scripts/build_loak.py --still 2.5` que no asoma por debajo del perro.
 
 ```bash
 python3 loak/scripts/compose_music.py     # loak/audio/music.wav

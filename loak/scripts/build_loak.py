@@ -6,14 +6,19 @@ se levanta y se va; queda la hierba aplastada donde dormía. El plano está gene
 
 Escaleta:
   0,5 – 4,9 s   «¿Cuándo fue la última vez / que descansaste bien?» aparece y desaparece (el perro duerme)
-  5 – 11 s      el perro se levanta y sale del plano
-  11,8 s        en el hueco de la hierba aplastada aparece «1 semana» y luego los puntos «...» uno a uno
+  0 – 15 s      «15 / de / diciembre» está escrito en el suelo DEBAJO del perro desde el principio: no aparece,
+                el perro lo tapa mientras duerme y se va descubriendo cuando se levanta y se va (5 – 11 s)
   14,4 – 15,08  fundido a negro
+
+El perro se recorta en cada fotograma (diferencia con el césped vacío del final + color del pelo) y se pinta
+por encima del texto.
 
 Uso: python3 loak/scripts/compose_music.py && python3 loak/scripts/build_loak.py
      python3 loak/scripts/build_loak.py --still 3.0   (guarda un fotograma de prueba)
 """
 import subprocess, sys
+
+import cv2
 from pathlib import Path
 
 import numpy as np
@@ -29,14 +34,16 @@ W, H, FPS = 1080, 1920, 24
 
 # ------------------------------------------------------------------ textos
 QUESTION = ["¿Cuándo fue la última vez", "que descansaste bien?"]
-ANSWER = "1 semana"
+# texto en el suelo bajo el perro: (línea, tamaño). Tamaño, centro y giro calculados para que el perro
+# lo tape entero mientras duerme (si cambias el texto, comprueba con --still 2.5 que no asoma)
+ANSWER = [("15", 122), ("de", 57), ("diciembre", 69)]
+A_CENTER, A_ANGLE = (474, 1120), -8          # grados, positivo = antihorario
 FONT_Q = FONTS / "Fraunces_400Regular.ttf"
 FONT_A = FONTS / "Fraunces_600SemiBold.ttf"
-Q_Y, A_Y = 1720, 980           # centro vertical de cada texto (A_Y = el hueco de la hierba aplastada)
+Q_Y = 1720                     # centro vertical de la pregunta
 
 # ------------------------------------------------------------------ tiempos (segundos)
 Q_IN, Q_OUT = 0.5, (4.1, 4.9)
-A_IN = 11.8                    # «1 semana»; los puntos entran después, uno cada 0,45 s
 FADE_BLACK = 0.7               # fundido a negro al final
 
 
@@ -89,7 +96,50 @@ def apply_text(img, layer, shadow_strength=0.6):
     return img
 
 
-def render(i, frames):
+def clean_plate(frames):
+    """Césped vacío: mediana de los últimos segundos, cuando el perro ya se ha ido."""
+    n = len(frames)
+    return np.median(np.stack([frames[k] for k in range(n - 36, n - 4, 8)]), axis=0).astype(np.float32)
+
+
+def dog_mask(frames, plate, i):
+    """Máscara suave (0–1) del perro en el fotograma i: lo que difiere del césped vacío y tiene color de pelo."""
+    f = frames[min(i, len(frames) - 1)]
+    diff = np.abs(f.astype(np.float32) - plate).sum(-1)
+    hsv = cv2.cvtColor(f, cv2.COLOR_RGB2HSV)
+    h, s, v = hsv[..., 0], hsv[..., 1], hsv[..., 2]
+    fur = ((h >= 5) & (h <= 28) & (s > 60) & (v > 90)) | ((s < 60) & (v > 170))
+    m = ((diff > 60) & fur).astype(np.uint8)
+    m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((25, 25), np.uint8))
+    m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((7, 7), np.uint8))
+    n, lab, st, _ = cv2.connectedComponentsWithStats(m)
+    if n <= 1:
+        return np.zeros(m.shape, np.float32)
+    m = (lab == 1 + np.argmax(st[1:, cv2.CC_STAT_AREA])).astype(np.uint8)
+    m = cv2.dilate(m, np.ones((5, 5), np.uint8))          # cubre el borde del pelo
+    return cv2.GaussianBlur(m.astype(np.float32), (0, 0), 2.0)
+
+
+def ground_text():
+    """Capa fija del texto escrito en el suelo (máscara y sombra), girada A_ANGLE grados."""
+    img = Image.new("L", (W, H), 0)
+    d = ImageDraw.Draw(img)
+    lines = []
+    for txt, size in ANSWER:
+        f = ImageFont.truetype(str(FONT_A), size)
+        lines.append((txt, f, d.textbbox((0, 0), txt, font=f)))
+    gap = 12
+    y = A_CENTER[1] - (sum(bb[3] - bb[1] for _, _, bb in lines) + gap * (len(lines) - 1)) / 2
+    for txt, f, bb in lines:
+        d.text((A_CENTER[0] - (bb[2] - bb[0]) / 2 - bb[0], y - bb[1]), txt, font=f, fill=255)
+        y += bb[3] - bb[1] + gap
+    rot = cv2.getRotationMatrix2D(A_CENTER, A_ANGLE, 1.0)
+    a = cv2.warpAffine(np.asarray(img), rot, (W, H), flags=cv2.INTER_CUBIC)
+    sh = cv2.GaussianBlur(a, (0, 0), 12)
+    return a.astype(np.float32) / 255 * 0.95, sh.astype(np.float32) / 255
+
+
+def render(i, frames, plate, ground):
     t = i / FPS
     dur = len(frames) / FPS
     img = frames[min(i, len(frames) - 1)].astype(np.float32)
@@ -100,10 +150,10 @@ def render(i, frames):
         ri = [18 * (1 - ease((t - Q_IN - 0.45 * k) / 0.9)) - 10 * (1 - out) for k in range(len(QUESTION))]
         img = apply_text(img, text_layer(QUESTION, FONT_Q, 84, Q_Y, al, ri))
 
-    if t >= A_IN:
-        a = ease((t - A_IN) / 0.8)
-        dots = [(".", ease((t - A_IN - 0.9 - 0.45 * k) / 0.35)) for k in range(3)]
-        img = apply_text(img, text_layer([ANSWER], FONT_A, 136, A_Y, [a], [16 * (1 - a)], extra=dots), 0.55)
+    # texto en el suelo, solo donde no está el perro
+    a, sh = ground
+    dog = dog_mask(frames, plate, i)
+    img = apply_text(img, (a * (1 - dog), sh * (1 - dog)), 0.5)
 
     if t > dur - FADE_BLACK:
         img *= 1 - ease((t - (dur - FADE_BLACK)) / FADE_BLACK)
@@ -113,9 +163,10 @@ def render(i, frames):
 def main():
     OUT.mkdir(exist_ok=True)
     frames = read_clip()
+    plate, ground = clean_plate(frames), ground_text()
     if "--still" in sys.argv:
         t = float(sys.argv[sys.argv.index("--still") + 1])
-        Image.fromarray(render(int(t * FPS), frames)).save(OUT / f"_still_{t:05.2f}.jpg", quality=90)
+        Image.fromarray(render(int(t * FPS), frames, plate, ground)).save(OUT / f"_still_{t:05.2f}.jpg", quality=90)
         return
 
     video = OUT / "_video.mp4"
@@ -123,7 +174,7 @@ def main():
                             "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "slow",
                             "-crf", "20", "-maxrate", "10M", "-bufsize", "20M", "-pix_fmt", "yuv420p", str(video)], stdin=subprocess.PIPE)
     for i in range(len(frames)):
-        enc.stdin.write(render(i, frames).tobytes())
+        enc.stdin.write(render(i, frames, plate, ground).tobytes())
     enc.stdin.close()
     enc.wait()
 
@@ -140,7 +191,7 @@ def main():
                     "-t", f"{dur}", "-movflags", "+faststart",
                     str(OUT / "loak_descansaste_bien_sin_musica.mp4")], check=True)
     video.unlink()
-    Image.fromarray(render(int(2.5 * FPS), frames)).save(OUT / "loak_portada.jpg", quality=92)
+    Image.fromarray(render(int(2.5 * FPS), frames, plate, ground)).save(OUT / "loak_portada.jpg", quality=92)
 
 
 if __name__ == "__main__":
