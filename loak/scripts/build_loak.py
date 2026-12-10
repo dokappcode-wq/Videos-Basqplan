@@ -49,7 +49,7 @@ def read_clip():
     """Fotogramas del plano escalados a 1097×1920, recortados al centro a 1080×1920, con grano suave."""
     cmd = ["ffmpeg", "-v", "error", "-i", str(CLIP), "-vf",
            f"scale=-2:{H}:flags=lanczos,crop={W}:{H},unsharp=5:5:0.3,"
-           "eq=saturation=0.94,noise=alls=5:allf=t",   # grano suave de cámara real
+           "eq=saturation=0.94,noise=alls=4:allf=t",   # grano suave de cámara real
            "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
     raw = subprocess.run(cmd, check=True, capture_output=True).stdout
     n = len(raw) // (W * H * 3)
@@ -121,7 +121,7 @@ def main():
     video = OUT / "_video.mp4"
     enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
                             "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "slow",
-                            "-crf", "18", "-pix_fmt", "yuv420p", str(video)], stdin=subprocess.PIPE)
+                            "-crf", "20", "-maxrate", "10M", "-bufsize", "20M", "-pix_fmt", "yuv420p", str(video)], stdin=subprocess.PIPE)
     for i in range(len(frames)):
         enc.stdin.write(render(i, frames).tobytes())
     enc.stdin.close()
