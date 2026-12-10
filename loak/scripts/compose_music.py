@@ -1,4 +1,4 @@
-"""Música original y tranquila para el vídeo de Loak (piano suave + colchón de cuerdas), 14 s.
+"""Música original y tranquila para el vídeo de Loak (piano suave + colchón de cuerdas), 15 s.
 
 Uso: python3 loak/scripts/compose_music.py  ->  loak/audio/music.wav
 Requiere: pretty_midi, fluidsynth y el banco de sonidos FluidR3_GM (licencia MIT).
@@ -50,10 +50,10 @@ def main():
     raw = OUT / "_music_raw.wav"
     subprocess.run(["fluidsynth", "-ni", "-g", "0.9", "-r", "48000", "-F", str(raw), SF2, str(mpath)],
                    check=True, capture_output=True)
-    # reverb suave, fundido de entrada/salida y recorte a 13 s
+    # reverb suave, fundido de entrada/salida y recorte a 15 s
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(raw), "-af",
-                    "aecho=0.8:0.6:60|140:0.25|0.18,afade=t=in:d=0.8,afade=t=out:st=12.0:d=2.0,"
-                    "atrim=0:14,loudnorm=I=-20:TP=-2",
+                    "aecho=0.8:0.6:60|140:0.25|0.18,afade=t=in:d=0.8,afade=t=out:st=13.0:d=2.1,"
+                    "atrim=0:15.1,loudnorm=I=-20:TP=-2",
                     "-ar", "48000", str(OUT / "music.wav")], check=True)
     raw.unlink()
 

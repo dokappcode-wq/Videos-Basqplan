@@ -1,15 +1,14 @@
-"""Vídeo para Loak — «¿Cuándo fue la última vez que descansaste bien?»  (vertical 1080×1920, 30 fps, 14 s)
+"""Vídeo para Loak — «¿Cuándo fue la última vez que descansaste bien?»  (vertical 1080×1920, 24 fps, 15 s)
 
-Metraje real de Pexels (licencia Pexels: uso comercial gratuito, sin atribución obligatoria):
-  1. pexels_11562570_cachorro_cenital.mp4    cachorro durmiendo, plano cenital entre tréboles
-  2. pexels_11562573_cachorro_se_levanta.mp4 el mismo cachorro levanta la cabeza y se pone de pie
+Un solo plano, cámara fija, vista cenital entre ramas: un perro duerme en el centro del césped, se despierta,
+se levanta y se va; queda la hierba aplastada donde dormía. El plano está generado con IA en Canva
+(footage/canva_ia_perro_cenital.mp4, 768×1344); este script solo lo escala y le pone los textos y el sonido.
 
 Escaleta:
-  0,0 – 6,0 s   plano cenital, acercamiento lento. Texto: «¿Cuándo fue la última vez / que descansaste bien?»
-                aparece (0,6 s) y desaparece (4,6 – 5,4 s)
-  5,85 – 14,0 s fundido corto al cachorro que se despierta y se levanta. Debajo aparece «1 semana» y los
-                puntos «...» uno a uno (desde 10,2 s)
-  13,3 – 14,0   fundido a negro
+  0,5 – 4,9 s   «¿Cuándo fue la última vez / que descansaste bien?» aparece y desaparece (el perro duerme)
+  5 – 11 s      el perro se levanta y sale del plano
+  11,8 s        en el hueco de la hierba aplastada aparece «1 semana» y luego los puntos «...» uno a uno
+  14,4 – 15,08  fundido a negro
 
 Uso: python3 loak/scripts/compose_music.py && python3 loak/scripts/build_loak.py
      python3 loak/scripts/build_loak.py --still 3.0   (guarda un fotograma de prueba)
@@ -25,24 +24,20 @@ ROOT = LOAK.parent
 FOOT, AUDIO, OUT = LOAK / "footage", LOAK / "audio", LOAK / "output"
 FONTS = ROOT / "fonts"
 
-W, H, FPS = 1080, 1920, 30
-DURATION = 14.0
+CLIP = FOOT / "canva_ia_perro_cenital.mp4"
+W, H, FPS = 1080, 1920, 24
 
 # ------------------------------------------------------------------ textos
 QUESTION = ["¿Cuándo fue la última vez", "que descansaste bien?"]
 ANSWER = "1 semana"
 FONT_Q = FONTS / "Fraunces_400Regular.ttf"
 FONT_A = FONTS / "Fraunces_600SemiBold.ttf"
+Q_Y, A_Y = 1650, 1000          # centro vertical de cada texto (A_Y = el hueco de la hierba aplastada)
 
-# ------------------------------------------------------------------ planos
-# (archivo, segundo de inicio en el clip, inicio en el vídeo, fin en el vídeo, zoom inicial, zoom final, centro del zoom)
-SHOT1 = ("pexels_11562570_cachorro_cenital.mp4", 0.0, 0.0, 6.0, 1.00, 1.06, (0.45, 0.60))
-SHOT2 = ("pexels_11562573_cachorro_se_levanta.mp4", 1.6, 5.85, 14.0, 1.04, 1.00, (0.5, 0.35))
-XFADE = (5.85, 6.0)          # fundido entre los dos planos
-
-Q_IN, Q_OUT = 0.6, (4.6, 5.4)
-A_IN = 10.2                  # «1 semana»; cada punto entra 0,45 s después del anterior
-FADE_BLACK = (13.3, 14.0)
+# ------------------------------------------------------------------ tiempos (segundos)
+Q_IN, Q_OUT = 0.5, (4.1, 4.9)
+A_IN = 11.8                    # «1 semana»; los puntos entran después, uno cada 0,45 s
+FADE_BLACK = 0.7               # fundido a negro al final
 
 
 def ease(x):
@@ -50,34 +45,18 @@ def ease(x):
     return x * x * (3 - 2 * x)
 
 
-def read_clip(name, start, dur):
-    """Fotogramas del clip a 1080×1920 y 30 fps (lista de arrays uint8)."""
-    cmd = ["ffmpeg", "-v", "error", "-ss", f"{start}", "-i", str(FOOT / name), "-t", f"{dur + 0.2}",
-           "-vf", f"fps={FPS},scale={W}:{H}:flags=lanczos", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
+def read_clip():
+    """Fotogramas del plano escalados a 1097×1920 y recortados al centro a 1080×1920."""
+    cmd = ["ffmpeg", "-v", "error", "-i", str(CLIP), "-vf",
+           f"scale=-2:{H}:flags=lanczos,crop={W}:{H},unsharp=5:5:0.4",
+           "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
     raw = subprocess.run(cmd, check=True, capture_output=True).stdout
     n = len(raw) // (W * H * 3)
     return np.frombuffer(raw, np.uint8)[: n * W * H * 3].reshape(n, H, W, 3)
 
 
-def zoom(frame, z, cx, cy):
-    if abs(z - 1) < 1e-4:
-        return frame
-    im = Image.fromarray(frame)
-    cw, ch = W / z, H / z
-    x0 = min(max(cx * W - cw / 2, 0), W - cw)
-    y0 = min(max(cy * H - ch / 2, 0), H - ch)
-    return np.asarray(im.resize((W, H), Image.BICUBIC, box=(x0, y0, x0 + cw, y0 + ch)))
-
-
-def shot_frame(frames, shot, t):
-    _, _, t0, t1, z0, z1, (cx, cy) = shot
-    i = min(len(frames) - 1, max(0, int(round((t - t0) * FPS))))
-    p = (t - t0) / (t1 - t0)
-    return zoom(frames[i], z0 + (z1 - z0) * p, cx, cy).astype(np.float32)
-
-
 def text_layer(lines, font, size, y_center, alphas, rises, spacing=1.18, extra=None):
-    """Capa RGBA con las líneas centradas, cada una con su opacidad y desplazamiento; sombra suave."""
+    """Máscara del texto (líneas centradas, cada una con su opacidad y desplazamiento) y su sombra suave."""
     f = ImageFont.truetype(str(font), size)
     txt = Image.new("L", (W, H), 0)
     d = ImageDraw.Draw(txt)
@@ -88,83 +67,79 @@ def text_layer(lines, font, size, y_center, alphas, rises, spacing=1.18, extra=N
         if a <= 0:
             continue
         w = d.textlength(line, font=f)
-        x = (W - w) / 2
+        extra_w = sum(d.textlength(ch, font=f) for ch, _ in extra) if extra else 0
+        x = (W - w - extra_w) / 2          # centrado contando los puntos, para que no se mueva al aparecer
         y = top + k * lh + rises[k]
         d.text((x, y), line, font=f, fill=int(255 * a))
-        if extra and k == len(lines) - 1:            # puntos suspensivos con su propia opacidad
+        if extra and k == len(lines) - 1:
             ex = x + w
             for ch, ca in extra:
                 if ca > 0:
                     d.text((ex, y), ch, font=f, fill=int(255 * a * ca))
                 ex += d.textlength(ch, font=f)
-    shadow = txt.filter(ImageFilter.GaussianBlur(14))
+    shadow = txt.filter(ImageFilter.GaussianBlur(16))
     return np.asarray(txt, np.float32) / 255, np.asarray(shadow, np.float32) / 255
 
 
-def apply_text(img, layer, shadow_strength=0.55):
+def apply_text(img, layer, shadow_strength=0.6):
     a, sh = layer
     img *= (1 - shadow_strength * np.clip(sh * 1.6, 0, 1))[..., None]
     img += (255 - img) * a[..., None]
     return img
 
 
-def render(t, clips):
-    f1, f2 = clips
-    if t < XFADE[0]:
-        img = shot_frame(f1, SHOT1, t)
-    elif t >= XFADE[1]:
-        img = shot_frame(f2, SHOT2, t)
-    else:
-        m = ease((t - XFADE[0]) / (XFADE[1] - XFADE[0]))
-        img = shot_frame(f1, SHOT1, t) * (1 - m) + shot_frame(f2, SHOT2, t) * m
+def render(i, frames):
+    t = i / FPS
+    dur = len(frames) / FPS
+    img = frames[min(i, len(frames) - 1)].astype(np.float32)
 
-    # pregunta: cada línea entra con un pequeño retraso; sale todo junto
     if Q_IN <= t < Q_OUT[1]:
         out = 1 - ease((t - Q_OUT[0]) / (Q_OUT[1] - Q_OUT[0]))
         al = [ease((t - Q_IN - 0.45 * k) / 0.9) * out for k in range(len(QUESTION))]
         ri = [18 * (1 - ease((t - Q_IN - 0.45 * k) / 0.9)) - 10 * (1 - out) for k in range(len(QUESTION))]
-        img = apply_text(img, text_layer(QUESTION, FONT_Q, 84, 290, al, ri))
+        img = apply_text(img, text_layer(QUESTION, FONT_Q, 84, Q_Y, al, ri))
 
-    # respuesta debajo del cachorro: «1 semana» y luego «.», «.», «.»
     if t >= A_IN:
         a = ease((t - A_IN) / 0.8)
         dots = [(".", ease((t - A_IN - 0.9 - 0.45 * k) / 0.35)) for k in range(3)]
-        img = apply_text(img, text_layer([ANSWER], FONT_A, 136, 1630, [a], [16 * (1 - a)], extra=dots), 0.6)
+        img = apply_text(img, text_layer([ANSWER], FONT_A, 136, A_Y, [a], [16 * (1 - a)], extra=dots), 0.55)
 
-    if t > FADE_BLACK[0]:
-        img *= 1 - ease((t - FADE_BLACK[0]) / (FADE_BLACK[1] - FADE_BLACK[0]))
+    if t > dur - FADE_BLACK:
+        img *= 1 - ease((t - (dur - FADE_BLACK)) / FADE_BLACK)
     return np.clip(img, 0, 255).astype(np.uint8)
-
-
-def load_clips():
-    return [read_clip(s[0], s[1], s[3] - s[2]) for s in (SHOT1, SHOT2)]
 
 
 def main():
     OUT.mkdir(exist_ok=True)
-    clips = load_clips()
+    frames = read_clip()
     if "--still" in sys.argv:
         t = float(sys.argv[sys.argv.index("--still") + 1])
-        Image.fromarray(render(t, clips)).save(OUT / f"_still_{t:05.2f}.jpg", quality=90)
+        Image.fromarray(render(int(t * FPS), frames)).save(OUT / f"_still_{t:05.2f}.jpg", quality=90)
         return
 
     video = OUT / "_video.mp4"
     enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
                             "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "slow",
                             "-crf", "18", "-pix_fmt", "yuv420p", str(video)], stdin=subprocess.PIPE)
-    for i in range(int(DURATION * FPS)):
-        enc.stdin.write(render(i / FPS, clips).tobytes())
+    for i in range(len(frames)):
+        enc.stdin.write(render(i, frames).tobytes())
     enc.stdin.close()
     enc.wait()
 
-    # con música y sin música
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(video), "-i", str(AUDIO / "music.wav"),
-                    "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart",
-                    str(OUT / "loak_descansaste_bien.mp4")], check=True)
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(video), "-c:v", "copy", "-an",
-                    "-movflags", "+faststart", str(OUT / "loak_descansaste_bien_sin_musica.mp4")], check=True)
+    dur = len(frames) / FPS
+    # sonido ambiente del plano (pájaros, hojas), subido porque viene muy bajo, + música suave
+    amb = f"[1:a]volume=18dB,afade=t=out:st={dur - 1.0}:d=1.0[amb]"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(video), "-i", str(CLIP),
+                    "-i", str(AUDIO / "music.wav"), "-filter_complex",
+                    f"{amb};[2:a]volume=0.9[mus];[amb][mus]amix=inputs=2:duration=first:normalize=0[a]",
+                    "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
+                    "-t", f"{dur}", "-movflags", "+faststart", str(OUT / "loak_descansaste_bien.mp4")], check=True)
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(video), "-i", str(CLIP), "-filter_complex", amb,
+                    "-map", "0:v", "-map", "[amb]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
+                    "-t", f"{dur}", "-movflags", "+faststart",
+                    str(OUT / "loak_descansaste_bien_sin_musica.mp4")], check=True)
     video.unlink()
-    Image.fromarray(render(3.0, clips)).save(OUT / "loak_portada.jpg", quality=92)
+    Image.fromarray(render(int(2.5 * FPS), frames)).save(OUT / "loak_portada.jpg", quality=92)
 
 
 if __name__ == "__main__":
