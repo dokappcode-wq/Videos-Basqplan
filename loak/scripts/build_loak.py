@@ -2,7 +2,7 @@
 
 Un solo plano, cámara fija, vista cenital entre ramas: un perro duerme en el centro del césped, se despierta,
 se levanta y se va; queda la hierba aplastada donde dormía. El plano está generado con IA en Canva
-(footage/canva_ia_perro_cenital.mp4, 768×1344); este script solo lo escala y le pone los textos y el sonido.
+(footage/canva_ia_perro_cenital_realista.mp4, 768×1344); este script solo lo escala y le pone los textos y el sonido.
 
 Escaleta:
   0,5 – 4,9 s   «¿Cuándo fue la última vez / que descansaste bien?» aparece y desaparece (el perro duerme)
@@ -24,7 +24,7 @@ ROOT = LOAK.parent
 FOOT, AUDIO, OUT = LOAK / "footage", LOAK / "audio", LOAK / "output"
 FONTS = ROOT / "fonts"
 
-CLIP = FOOT / "canva_ia_perro_cenital.mp4"
+CLIP = FOOT / "canva_ia_perro_cenital_realista.mp4"
 W, H, FPS = 1080, 1920, 24
 
 # ------------------------------------------------------------------ textos
@@ -32,7 +32,7 @@ QUESTION = ["¿Cuándo fue la última vez", "que descansaste bien?"]
 ANSWER = "1 semana"
 FONT_Q = FONTS / "Fraunces_400Regular.ttf"
 FONT_A = FONTS / "Fraunces_600SemiBold.ttf"
-Q_Y, A_Y = 1650, 1000          # centro vertical de cada texto (A_Y = el hueco de la hierba aplastada)
+Q_Y, A_Y = 1720, 980           # centro vertical de cada texto (A_Y = el hueco de la hierba aplastada)
 
 # ------------------------------------------------------------------ tiempos (segundos)
 Q_IN, Q_OUT = 0.5, (4.1, 4.9)
@@ -46,9 +46,10 @@ def ease(x):
 
 
 def read_clip():
-    """Fotogramas del plano escalados a 1097×1920 y recortados al centro a 1080×1920."""
+    """Fotogramas del plano escalados a 1097×1920, recortados al centro a 1080×1920, con grano suave."""
     cmd = ["ffmpeg", "-v", "error", "-i", str(CLIP), "-vf",
-           f"scale=-2:{H}:flags=lanczos,crop={W}:{H},unsharp=5:5:0.4",
+           f"scale=-2:{H}:flags=lanczos,crop={W}:{H},unsharp=5:5:0.3,"
+           "eq=saturation=0.94,noise=alls=5:allf=t",   # grano suave de cámara real
            "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
     raw = subprocess.run(cmd, check=True, capture_output=True).stdout
     n = len(raw) // (W * H * 3)

@@ -22,9 +22,11 @@ la hierba aplastada y ahí aparece la respuesta.
 ## De dónde sale la imagen
 
 El plano está **generado con IA en Canva** (H3 Max, 768 × 1344) a partir de un guion de un solo plano con la
-cámara fija: [`footage/canva_ia_perro_cenital.mp4`](footage/canva_ia_perro_cenital.mp4). También está en
-Canva: <https://www.canva.com/V/VAHdWFP5FtM>. Los textos, el sonido y el fundido se añaden con
-[`scripts/build_loak.py`](scripts/build_loak.py), que además escala el plano a 1080 × 1920.
+cámara fija, pedido con aspecto de grabación real (luz de día normal, césped corriente con calvas, colores naturales):
+[`footage/canva_ia_perro_cenital_realista.mp4`](footage/canva_ia_perro_cenital_realista.mp4). También está en
+Canva: <https://www.canva.com/V/VAHdXaLo7DY> (la primera versión, más dorada, es <https://www.canva.com/V/VAHdWFP5FtM>).
+Los textos, el sonido y el fundido se añaden con [`scripts/build_loak.py`](scripts/build_loak.py), que además
+escala el plano a 1080 × 1920, baja un poco la saturación y le pone un grano suave de cámara real.
 
 ## Cambiar textos o tiempos
 
