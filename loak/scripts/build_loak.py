@@ -1,8 +1,8 @@
 """Vídeo para Loak — «¿Cuándo fue la última vez que descansaste bien?»  (vertical 1080×1920, 24 fps, 15 s)
 
-Un solo plano, cámara fija, vista cenital entre ramas: un perro duerme en el centro del césped, se despierta,
+Un solo plano, cámara fija, vista cenital entre ramas: un perro tricolor duerme en el centro del césped, se despierta,
 se levanta y se va; queda la hierba aplastada donde dormía. El plano está generado con IA en Canva
-(footage/canva_ia_perro_cenital_realista.mp4, 768×1344); este script solo lo escala y le pone los textos y el sonido.
+(footage/canva_ia_perro_tricolor.mp4, 768×1344); este script solo lo escala y le pone los textos y el sonido.
 
 Escaleta:
   0,5 – 4,9 s   «¿Cuándo fue la última vez / que descansaste bien?» aparece y desaparece (el perro duerme)
@@ -29,15 +29,15 @@ ROOT = LOAK.parent
 FOOT, AUDIO, OUT = LOAK / "footage", LOAK / "audio", LOAK / "output"
 FONTS = ROOT / "fonts"
 
-CLIP = FOOT / "canva_ia_perro_cenital_realista.mp4"
+CLIP = FOOT / "canva_ia_perro_tricolor.mp4"
 W, H, FPS = 1080, 1920, 24
 
 # ------------------------------------------------------------------ textos
 QUESTION = ["¿Cuándo fue la última vez", "que descansaste bien?"]
 # texto en el suelo bajo el perro: (línea, tamaño). Tamaño, centro y giro calculados para que el perro
 # lo tape entero mientras duerme (si cambias el texto, comprueba con --still 2.5 que no asoma)
-ANSWER = [("15", 122), ("de", 57), ("diciembre", 69)]
-A_CENTER, A_ANGLE = (474, 1120), -8          # grados, positivo = antihorario
+ANSWER = [("15", 136), ("de", 64), ("diciembre", 76)]
+A_CENTER, A_ANGLE = (533, 1226), 0           # grados, positivo = antihorario
 FONT_Q = FONTS / "Fraunces_400Regular.ttf"
 FONT_A = FONTS / "Fraunces_600SemiBold.ttf"
 Q_Y = 1720                     # centro vertical de la pregunta
@@ -103,20 +103,26 @@ def clean_plate(frames):
 
 
 def dog_mask(frames, plate, i):
-    """Máscara suave (0–1) del perro en el fotograma i: lo que difiere del césped vacío y tiene color de pelo."""
+    """Máscara suave (0–1) del perro en el fotograma i: lo que difiere del césped vacío y tiene color de pelo
+    (negro, fuego o blanco, y no verde de hierba)."""
     f = frames[min(i, len(frames) - 1)]
-    diff = np.abs(f.astype(np.float32) - plate).sum(-1)
-    hsv = cv2.cvtColor(f, cv2.COLOR_RGB2HSV)
+    diff = np.abs(cv2.GaussianBlur(f.astype(np.float32), (0, 0), 3) - cv2.GaussianBlur(plate, (0, 0), 3)).sum(-1)
+    hsv = cv2.cvtColor(cv2.GaussianBlur(f, (0, 0), 2), cv2.COLOR_RGB2HSV).astype(np.int32)
     h, s, v = hsv[..., 0], hsv[..., 1], hsv[..., 2]
-    fur = ((h >= 5) & (h <= 28) & (s > 60) & (v > 90)) | ((s < 60) & (v > 170))
-    m = ((diff > 60) & fur).astype(np.uint8)
+    green = (h >= 24) & (h <= 55) & (s > 60)
+    fur = (((v < 80) & ~green)                          # negro
+           | ((h >= 3) & (h <= 20) & (s > 110) & (v > 70))  # fuego
+           | ((s < 55) & (v > 165)))                     # blanco
+    m = ((diff > 70) & fur).astype(np.uint8)
+    m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
     m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((25, 25), np.uint8))
-    m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((7, 7), np.uint8))
     n, lab, st, _ = cv2.connectedComponentsWithStats(m)
     if n <= 1:
         return np.zeros(m.shape, np.float32)
     m = (lab == 1 + np.argmax(st[1:, cv2.CC_STAT_AREA])).astype(np.uint8)
-    m = cv2.dilate(m, np.ones((5, 5), np.uint8))          # cubre el borde del pelo
+    cs, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    cv2.drawContours(m, cs, -1, 1, cv2.FILLED)            # rellena huecos
+    m = cv2.dilate(m, np.ones((7, 7), np.uint8))          # cubre el borde del pelo
     return cv2.GaussianBlur(m.astype(np.float32), (0, 0), 2.0)
 
 
